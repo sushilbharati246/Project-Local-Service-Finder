@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Local Service Finder{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="nav">
+  <span class="brand">Local Service <span>Finder</span></span>
+  {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('admin.providers') }}">Providers</a>
+    <a href="{{ url_for('admin.users') }}">Users</a>
+  {% else %}
+    <a href="{{ url_for('profile.provider_list') }}">Find Providers</a>
+    {% if session.get('user_id') %}<a href="{{ url_for('user.notifications') }}">Notifications</a>{% endif %}
+  {% endif %}
+  {% if session.get("role") == "admin" %}<a href="{{ url_for('profile.provider_list') }}">Find Providers</a>{% endif %}
+  <span class="spacer"></span>
+  {% if not session.get("user_id") %}<a href="{{ url_for('user.login') }}">Log in</a>{% endif %}
+  {% if session.get('user_id') %}<a href="{{ url_for('user.logout') }}">Log out</a>{% endif %}
+</div>
+<div class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</body>
+</html>

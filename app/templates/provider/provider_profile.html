@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ p.full_name }} - {{ p.category }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('profile.provider_list') }}">&larr; All providers</a></p>
+
+<div class="card profile-head">
+  {% if photo_id %}
+    <img class="avatar" src="{{ url_for('profile.media', media_id=photo_id) }}" alt="Photo of {{ p.full_name }}">
+  {% else %}
+    <div class="avatar placeholder">{{ p.full_name[0] }}</div>
+  {% endif %}
+  <div class="grow">
+    <h1>{{ p.full_name }}
+      <span class="badge approved" title="Documents checked by the admin">&#10003; Verified</span></h1>
+    <p class="muted">{{ p.category }} &middot; {{ p.experience_years }} year{{ '' if p.experience_years == 1 else 's' }} experience
+       &middot; {{ p.location }}</p>
+    <p class="stars">
+      {% if rating.review_count %}
+        {% set full = rating.avg_rating|round|int %}
+        <span class="star-on">{{ '&#9733;'|safe * full }}</span><span class="star-off">{{ '&#9733;'|safe * (5 - full) }}</span>
+        <b>{{ rating.avg_rating }}</b> <span class="muted">({{ rating.review_count }} review{{ '' if rating.review_count == 1 else 's' }})</span>
+      {% else %}<span class="muted">No reviews yet</span>{% endif %}
+    </p>
+    <div class="actions">
+      <a class="btn" href="/book/{{ p.id }}">Book service</a>
+      {% if p.phone %}<a class="btn grey" href="tel:{{ p.phone }}">Call {{ p.phone }}</a>{% endif %}
+      <a class="btn grey" href="/messages/{{ p.id }}">Message</a>
+    </div>
+  </div>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h3>Services &amp; prices</h3>
+    <table>
+      {% for s in services %}
+      <tr><td><b>{{ s.name }}</b>{% if s.description %}<br><small class="muted">{{ s.description }}</small>{% endif %}</td>
+          <td style="text-align:right;white-space:nowrap">Rs. {{ '{:,}'.format(s.price) }}</td></tr>
+      {% else %}<tr><td class="muted">This provider has not added services yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>Contact &amp; location</h3>
+    <dl>
+      <dt>Location</dt><dd>{{ p.location }}</dd>
+      <dt>Phone</dt><dd>{{ p.phone if p.phone else 'Not shared' }}</dd>
+      <dt>Email</dt><dd>{{ p.email }}</dd>
+      <dt>Category</dt><dd>{{ p.category }}</dd>
+      {% if min_price is not none %}<dt>Starting from</dt><dd>Rs. {{ '{:,}'.format(min_price) }}</dd>{% endif %}
+    </dl>
+  </div>
+</div>
+
+{% if portfolio %}
+<div class="card">
+  <h3>Portfolio</h3>
+  <div class="docs">
+    {% for m in portfolio %}
+    <div class="doc">
+      <a href="{{ url_for('profile.media', media_id=m.id) }}" target="_blank">
+        <img src="{{ url_for('profile.media', media_id=m.id) }}" alt="{{ m.caption or 'Portfolio photo' }}"></a>
+      {% if m.caption %}<small>{{ m.caption }}</small>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Reviews</h3>
+  {% for r in reviews %}
+  <div class="note">
+    <span class="star-on">{{ '&#9733;'|safe * r.rating }}</span><span class="star-off">{{ '&#9733;'|safe * (5 - r.rating) }}</span>
+    <b>{{ r.reviewer.split()[0] }}{% if r.reviewer.split()|length > 1 %} {{ r.reviewer.split()[-1][0] }}.{% endif %}</b>
+    <small>&middot; {{ r.created_at[:10] }}</small><br>{{ r.comment }}
+  </div>
+  {% else %}<p class="muted">No reviews yet.</p>{% endfor %}
+</div>
+{% endblock %}

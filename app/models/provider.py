@@ -1,0 +1,162 @@
+"""Provider verification, uploaded documents and notifications."""
+from .base_model import BaseModel
+from .user import now
+
+_SELECT = (
+    "SELECT p.*, u.full_name, u.email, u.status AS account_status, u.suspension_reason "
+    "FROM providers p JOIN users u ON u.id = p.user_id"
+)
+
+
+class ProviderModel(BaseModel):
+    def list_providers(self, status="", search=""):
+        sql = _SELECT + " WHERE 1=1"
+        args = []
+        if status:
+            sql += " AND p.verification_status = %s"
+            args.append(status)
+        if search:
+            sql += " AND (u.full_name LIKE %s OR u.email LIKE %s OR p.category LIKE %s OR p.location LIKE %s)"
+            args += [f"%{search}%"] * 4
+        sql += " ORDER BY CASE p.verification_status WHEN 'pending' THEN 0 ELSE 1 END, p.created_at DESC"
+        return self.db.query(sql, args)
+
+    def get(self, provider_id):
+        return self.db.query(_SELECT + " WHERE p.id = %s", (provider_id,), one=True)
+
+    def documents(self, provider_id):
+        return self.db.query(
+            "SELECT * FROM provider_documents WHERE provider_id = %s ORDER BY doc_type, id",
+            (provider_id,))
+
+    def document(self, doc_id):
+        return self.db.query("SELECT * FROM provider_documents WHERE id = %s", (doc_id,), one=True)
+
+    def add_document(self, provider_id, doc_type, original_name, stored_name):
+        return self.db.execute(
+            "INSERT INTO provider_documents (provider_id, doc_type, original_name, stored_name, uploaded_at) "
+            "VALUES (%s, %s, %s, %s, %s)", (provider_id, doc_type, original_name, stored_name, now()))
+
+    def create(self, user_id, category, experience_years, location, phone):
+        return self.db.execute(
+            "INSERT INTO providers (user_id, category, experience_years, location, phone, "
+            "verification_status, created_at) VALUES (%s, %s, %s, %s, %s, 'pending', %s)",
+            (user_id, category, experience_years, location, phone, now()))
+
+    def set_verification(self, provider_id, status, admin_id, reason=None):
+        self.db.execute(
+            "UPDATE providers SET verification_status = %s, rejection_reason = %s, "
+            "reviewed_by = %s, reviewed_at = %s WHERE id = %s",
+            (status, reason if status == "rejected" else None, admin_id, now(), provider_id))
+
+
+class NotificationModel(BaseModel):
+    def add(self, user_id, title, message):
+        self.db.execute(
+            "INSERT INTO notifications (user_id, title, message, is_read, created_at) "
+            "VALUES (%s, %s, %s, 0, %s)", (user_id, title, message, now()))
+
+    def for_user(self, user_id):
+        return self.db.query(
+            "SELECT * FROM notifications WHERE user_id = %s ORDER BY id DESC", (user_id,))
+
+    def unread_count(self, user_id):
+        return self.db.query(
+            "SELECT COUNT(*) AS c FROM notifications WHERE user_id = %s AND is_read = 0",
+            (user_id,), one=True)["c"]
+
+    def mark_all_read(self, user_id):
+        self.db.execute("UPDATE notifications SET is_read = 1 WHERE user_id = %s", (user_id,))
+
+
+"""US 4.1 - data needed to show a provider's public profile."""
+from .base_model import BaseModel
+from .user import now
+
+# A profile is public only when the admin approved it AND the account is active (US 9.1).
+_PUBLIC = (
+    "SELECT p.id, p.user_id, p.category, p.experience_years, p.location, p.phone, "
+    "u.full_name, u.email FROM providers p JOIN users u ON u.id = p.user_id "
+    "WHERE p.verification_status = 'approved' AND u.status = 'active'"
+)
+
+
+def _num(value, digits=1):
+    return round(float(value), digits) if value is not None else None
+
+
+class ProfileModel(BaseModel):
+    def get_public(self, provider_id):
+        return self.db.query(_PUBLIC + " AND p.id = %s", (provider_id,), one=True)
+
+    def list_public(self, search="", category=""):
+        sql = _PUBLIC
+        args = []
+        if search:
+            sql += " AND (u.full_name LIKE %s OR p.category LIKE %s OR p.location LIKE %s)"
+            args += [f"%{search}%"] * 3
+        if category:
+            sql += " AND p.category = %s"
+            args.append(category)
+        providers = self.db.query(sql + " ORDER BY u.full_name", args)
+        for p in providers:                      # small N+1, fine for a class project
+            p.update(self.rating_summary(p["id"]))
+            p["photo_id"] = self.photo_id(p["id"])
+        return providers
+
+    def categories(self):
+        rows = self.db.query(
+            "SELECT DISTINCT p.category FROM providers p JOIN users u ON u.id = p.user_id "
+            "WHERE p.verification_status = 'approved' AND u.status = 'active' ORDER BY p.category")
+        return [r["category"] for r in rows]
+
+    def services(self, provider_id):
+        return self.db.query(
+            "SELECT * FROM provider_services WHERE provider_id = %s ORDER BY id", (provider_id,))
+
+    def photo_id(self, provider_id):
+        row = self.db.query(
+            "SELECT id FROM provider_media WHERE provider_id = %s AND kind = 'photo' "
+            "ORDER BY id DESC", (provider_id,), one=True)
+        return row["id"] if row else None
+
+    def portfolio(self, provider_id):
+        return self.db.query(
+            "SELECT * FROM provider_media WHERE provider_id = %s AND kind = 'portfolio' ORDER BY id",
+            (provider_id,))
+
+    def media(self, media_id):
+        """A media file, only if its provider is publicly visible."""
+        return self.db.query(
+            "SELECT m.* FROM provider_media m JOIN providers p ON p.id = m.provider_id "
+            "JOIN users u ON u.id = p.user_id WHERE m.id = %s "
+            "AND p.verification_status = 'approved' AND u.status = 'active'",
+            (media_id,), one=True)
+
+    def rating_summary(self, provider_id):
+        row = self.db.query(
+            "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count "
+            "FROM reviews WHERE provider_id = %s", (provider_id,), one=True)
+        return {"avg_rating": _num(row["avg_rating"]), "review_count": int(row["review_count"])}
+
+    def reviews(self, provider_id):
+        return self.db.query(
+            "SELECT r.rating, r.comment, r.created_at, u.full_name AS reviewer "
+            "FROM reviews r JOIN users u ON u.id = r.user_id "
+            "WHERE r.provider_id = %s ORDER BY r.id DESC", (provider_id,))
+
+    # --- used by test_model.py (demo data); real forms belong to other stories ---
+    def add_service(self, provider_id, name, description, price):
+        self.db.execute(
+            "INSERT INTO provider_services (provider_id, name, description, price) VALUES (%s, %s, %s, %s)",
+            (provider_id, name, description, price))
+
+    def add_media(self, provider_id, kind, stored_name, caption=None):
+        self.db.execute(
+            "INSERT INTO provider_media (provider_id, kind, stored_name, caption, created_at) "
+            "VALUES (%s, %s, %s, %s, %s)", (provider_id, kind, stored_name, caption, now()))
+
+    def add_review(self, provider_id, user_id, rating, comment):
+        self.db.execute(
+            "INSERT INTO reviews (provider_id, user_id, rating, comment, created_at) "
+            "VALUES (%s, %s, %s, %s, %s)", (provider_id, user_id, rating, comment, now()))
