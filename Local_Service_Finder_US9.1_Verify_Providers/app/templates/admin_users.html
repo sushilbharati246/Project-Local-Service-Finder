@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block content %}
+<h1>Manage Users</h1>
+<div class="card">
+  <form class="filters" method="get">
+    <input name="q" value="{{ search }}" placeholder="Search name, email, phone">
+    <select name="role">
+      <option value="">All roles</option>
+      <option value="user" {{ 'selected' if role == 'user' }}>Customers</option>
+      <option value="provider" {{ 'selected' if role == 'provider' }}>Providers</option>
+    </select>
+    <select name="status">
+      <option value="">All statuses</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+      <option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspended</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <table>
+    <tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.full_name }}<br><small>{{ u.email }}</small></td>
+      <td>{{ u.role|capitalize }}</td>
+      <td><span class="badge {{ u.status }}">{{ u.status }}</span>
+          {% if u.suspension_reason %}<br><small>{{ u.suspension_reason }}</small>{% endif %}</td>
+      <td>
+        {% if u.status == 'suspended' %}
+        <form method="post" action="{{ url_for('admin.reactivate_user', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small" type="submit">Reactivate</button>
+        </form>
+        {% else %}
+        <form class="inline" method="post" action="{{ url_for('admin.suspend_user', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="reason" placeholder="Reason" maxlength="255" required>
+          <button class="btn red small" type="submit">Suspend</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="4">No users found.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

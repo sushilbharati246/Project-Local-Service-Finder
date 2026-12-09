@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1>Admin Dashboard</h1>
+<div class="stats">
+  <div class="stat"><b>{{ counts.pending }}</b><small>Pending providers</small></div>
+  <div class="stat"><b>{{ counts.approved }}</b><small>Approved providers</small></div>
+  <div class="stat"><b>{{ counts.rejected }}</b><small>Rejected providers</small></div>
+  <div class="stat"><b>{{ counts.users }}</b><small>Customers</small></div>
+  <div class="stat"><b>{{ counts.suspended }}</b><small>Suspended accounts</small></div>
+</div>
+<div class="card">
+  <h3>Waiting for verification</h3>
+  <table>
+    <tr><th>Name</th><th>Category</th><th>Location</th><th></th></tr>
+    {% for p in pending %}
+    <tr><td>{{ p.full_name }}</td><td>{{ p.category }}</td><td>{{ p.location }}</td>
+        <td><a class="btn small" href="{{ url_for('admin.provider_detail', provider_id=p.id) }}">Review</a></td></tr>
+    {% else %}<tr><td colspan="4">No providers are waiting.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
