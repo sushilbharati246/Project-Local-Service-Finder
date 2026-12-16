@@ -3,3 +3,8 @@ __pycache__/
 myenv/
 venv/
 .vscode/
+.venv/
+uploads/*
+!uploads/.gitkeep
+*.db
+instance/

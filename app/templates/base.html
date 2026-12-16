@@ -79,5 +79,40 @@
     </footer>
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ tr('Local Service Finder') }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='language.css') }}">
+</head>
+<body data-confirm-account-message="{{ tr('Confirm this account action?') }}" data-booking-labels='{{ booking_status_labels|tojson }}'>
+<div class="nav">
+  <span class="brand">{{ tr('Local Service') }} <span>{{ tr('Finder') }}</span></span>
+  {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('admin.dashboard') }}">{{ tr('Dashboard') }}</a>
+    <a href="{{ url_for('admin.providers') }}">{{ tr('Providers') }}</a>
+    <a href="{{ url_for('admin.users') }}">{{ tr('Users') }}</a>
+  {% else %}
+    <a href="{{ url_for('profile.provider_list') }}">{{ tr('Find Providers') }}</a>
+    {% if session.get('role') == 'provider' %}<a href="{{ url_for('booking.incoming') }}">{{ tr('Incoming Requests') }}</a>{% endif %}
+    {% if session.get('role') == 'user' %}<a href="{{ url_for('booking.my_bookings') }}">{{ tr('My Bookings') }}</a>{% endif %}
+    {% if session.get('user_id') %}<a href="{{ url_for('user.notifications') }}">{{ tr('Notifications') }} <span id="notification-count" data-updates-url="{{ url_for('booking.updates') }}" hidden></span></a>{% endif %}
+  {% endif %}
+  {% if session.get("role") == "admin" %}<a href="{{ url_for('profile.provider_list') }}">{{ tr('Find Providers') }}</a>{% endif %}
+  <a href="{{ url_for('settings.language') }}">{{ tr('Settings') }}</a>
+  <span class="spacer"></span>
+  {% if not session.get("user_id") %}<a href="{{ url_for('user.login') }}">{{ tr('Log in') }}</a>{% endif %}
+  {% if session.get('user_id') %}<a href="{{ url_for('user.logout') }}">{{ tr('Log out') }}</a>{% endif %}
+</div>
+<div class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ system_message(m) }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div>
+<script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </body>
 </html>

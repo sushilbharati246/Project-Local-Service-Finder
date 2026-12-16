@@ -1,0 +1,242 @@
+"""US 10.2 Part 2: English/Nepali display catalog (no database changes)."""
+import re
+
+
+class LanguageCatalog:
+    SUPPORTED = ("en", "ne")
+    DEFAULT = "en"
+    COOKIE_NAME = "lsf_language"
+
+    _NEPALI = {
+        'Local Service Finder': 'स्थानीय सेवा खोजकर्ता',
+        'Local Service': 'स्थानीय सेवा',
+        'Finder': 'खोजकर्ता',
+        'Dashboard': 'ड्यासबोर्ड',
+        'Providers': 'सेवा प्रदायकहरू',
+        'Users': 'प्रयोगकर्ताहरू',
+        'Find Providers': 'सेवा प्रदायक खोज्नुहोस्',
+        'Find providers': 'सेवा प्रदायक खोज्नुहोस्',
+        'Incoming Requests': 'आएका अनुरोधहरू',
+        'My Bookings': 'मेरा बुकिङहरू',
+        'Notifications': 'सूचनाहरू',
+        'Log in': 'लगइन गर्नुहोस्',
+        'Log out': 'लगआउट गर्नुहोस्',
+        'Log in - Local Service Finder': 'लगइन - स्थानीय सेवा खोजकर्ता',
+        'Welcome,': 'स्वागत छ,',
+        'You are logged in.': 'तपाईं लगइन हुनुभएको छ।',
+        'Find verified providers': 'प्रमाणित सेवा प्रदायक खोज्नुहोस्',
+        'Email': 'इमेल',
+        'Password': 'पासवर्ड',
+        'No notifications yet.': 'अहिलेसम्म कुनै सूचना छैन।',
+        'Back to providers': 'सेवा प्रदायकहरूमा फर्कनुहोस्',
+        'Verify Providers': 'सेवा प्रदायक प्रमाणित गर्नुहोस्',
+        'All statuses': 'सबै स्थितिहरू',
+        'Filter': 'छान्नुहोस्',
+        'Scroll the table sideways if needed to see all columns.': 'सबै स्तम्भ हेर्न आवश्यक भए तालिका दायाँबायाँ सार्नुहोस्।',
+        'Name': 'नाम',
+        'Category': 'श्रेणी',
+        'Location': 'स्थान',
+        'Verification': 'प्रमाणीकरण',
+        'Account': 'खाता',
+        'Open': 'खोल्नुहोस्',
+        'No providers found.': 'कुनै सेवा प्रदायक भेटिएन।',
+        'Manage Users': 'प्रयोगकर्ता व्यवस्थापन',
+        'All roles': 'सबै भूमिकाहरू',
+        'Customers': 'ग्राहकहरू',
+        'Active': 'सक्रिय',
+        'Suspended': 'निलम्बित',
+        'Role': 'भूमिका',
+        'Status': 'स्थिति',
+        'Action': 'कार्य',
+        'Reactivate': 'पुनः सक्रिय गर्नुहोस्',
+        'Suspend': 'निलम्बन गर्नुहोस्',
+        'No users found.': 'कुनै प्रयोगकर्ता भेटिएन।',
+        'Admin Dashboard': 'प्रशासक ड्यासबोर्ड',
+        'Pending providers': 'प्रतीक्षामा रहेका सेवा प्रदायक',
+        'Approved providers': 'स्वीकृत सेवा प्रदायक',
+        'Rejected providers': 'अस्वीकृत सेवा प्रदायक',
+        'Suspended accounts': 'निलम्बित खाताहरू',
+        'Waiting for verification': 'प्रमाणीकरणको प्रतीक्षामा',
+        'Review': 'समीक्षा गर्नुहोस्',
+        'No providers are waiting.': 'कुनै सेवा प्रदायक प्रतीक्षामा छैनन्।',
+        'Phone': 'फोन',
+        'Experience': 'अनुभव',
+        'years': 'वर्ष',
+        'Rejection reason': 'अस्वीकृतिको कारण',
+        'Suspension reason': 'निलम्बनको कारण',
+        'Uploaded documents': 'अपलोड गरिएका कागजातहरू',
+        'PDF / file': 'पीडीएफ / फाइल',
+        'No documents uploaded.': 'कुनै कागजात अपलोड गरिएको छैन।',
+        'Verification decision': 'प्रमाणीकरण निर्णय',
+        'Approve provider': 'सेवा प्रदायक स्वीकृत गर्नुहोस्',
+        'Reject provider': 'सेवा प्रदायक अस्वीकृत गर्नुहोस्',
+        'Reactivate account': 'खाता पुनः सक्रिय गर्नुहोस्',
+        'Suspend account': 'खाता निलम्बन गर्नुहोस्',
+        'All providers': 'सबै सेवा प्रदायक',
+        'Verified': 'प्रमाणित',
+        'No reviews yet': 'अहिलेसम्म कुनै समीक्षा छैन',
+        'No reviews yet.': 'अहिलेसम्म कुनै समीक्षा छैन।',
+        'Book service': 'सेवा बुक गर्नुहोस्',
+        'Message': 'सन्देश',
+        'Services & prices': 'सेवा र मूल्य',
+        'This provider has not added services yet.': 'यस सेवा प्रदायकले अहिलेसम्म सेवा थपेका छैनन्।',
+        'Contact & location': 'सम्पर्क र स्थान',
+        'Starting from': 'सुरु मूल्य',
+        'Portfolio': 'कामका नमुनाहरू',
+        'Reviews': 'समीक्षाहरू',
+        'Verified providers': 'प्रमाणित सेवा प्रदायकहरू',
+        'All categories': 'सबै श्रेणीहरू',
+        'Search': 'खोज्नुहोस्',
+        'Check your service requests. Status updates automatically while this page is open.': 'आफ्ना सेवा अनुरोधहरू हेर्नुहोस्। यो पृष्ठ खुला हुँदा स्थिति स्वतः अद्यावधिक हुन्छ।',
+        'Provider:': 'सेवा प्रदायक:',
+        'Decline reason:': 'अस्वीकृतिको कारण:',
+        'You have no bookings yet.': 'तपाईंका अहिलेसम्म कुनै बुकिङ छैनन्।',
+        'Service': 'सेवा',
+        'Price': 'मूल्य',
+        'Rs.': 'रु.',
+        'Date': 'मिति',
+        'Time': 'समय',
+        'Address': 'ठेगाना',
+        'Notes': 'टिप्पणी',
+        'Photo': 'तस्बिर',
+        'Requested at': 'अनुरोध गरिएको समय',
+        'Back to provider': 'सेवा प्रदायकमा फर्कनुहोस्',
+        'Request a service': 'सेवा अनुरोध गर्नुहोस्',
+        'Service address': 'सेवा ठेगाना',
+        'Notes (optional)': 'टिप्पणी (वैकल्पिक)',
+        'Photo (optional, PNG/JPEG, maximum 2 MB)': 'तस्बिर (वैकल्पिक, PNG/JPEG, बढीमा २ एमबी)',
+        'The provider will confirm or decline your requested time.': 'सेवा प्रदायकले तपाईंले अनुरोध गरेको समय स्वीकार वा अस्वीकार गर्नेछन्।',
+        'Send booking request': 'बुकिङ अनुरोध पठाउनुहोस्',
+        'No services are available for this provider.': 'यस सेवा प्रदायकका कुनै सेवा उपलब्ध छैनन्।',
+        'Accept or decline service requests sent to you.': 'तपाईंलाई पठाइएका सेवा अनुरोध स्वीकार वा अस्वीकार गर्नुहोस्।',
+        'Your requests have changed.': 'तपाईंका अनुरोधहरू परिवर्तन भएका छन्।',
+        'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
+        'Booking details': 'बुकिङ विवरण',
+        'Customer': 'ग्राहक',
+        'Accept request': 'अनुरोध स्वीकार गर्नुहोस्',
+        'Decline request': 'अनुरोध अस्वीकार गर्नुहोस्',
+        'Reason for declining (required)': 'अस्वीकार गर्नुको कारण (अनिवार्य)',
+        'Confirm decline': 'अस्वीकृति पुष्टि गर्नुहोस्',
+        'No incoming requests yet. New requests will appear here.': 'अहिलेसम्म कुनै अनुरोध छैन। नयाँ अनुरोध यहाँ देखिनेछन्।',
+        'Search name, email, category, location': 'नाम, इमेल, श्रेणी वा स्थान खोज्नुहोस्',
+        'Search name, email, phone': 'नाम, इमेल वा फोन खोज्नुहोस्',
+        'Search name, category or location': 'नाम, श्रेणी वा स्थान खोज्नुहोस्',
+        'Providers waiting for verification': 'प्रमाणीकरणको प्रतीक्षामा रहेका सेवा प्रदायक',
+        'Provider verification list': 'सेवा प्रदायक प्रमाणीकरण सूची',
+        'User management list': 'प्रयोगकर्ता व्यवस्थापन सूची',
+        'Reason for rejection (required)': 'अस्वीकृतिको कारण (अनिवार्य)',
+        'Reason for suspension (required)': 'निलम्बनको कारण (अनिवार्य)',
+        'Reason': 'कारण',
+        'Documents checked by the admin': 'प्रशासकले कागजात जाँच गरेका छन्',
+        'ID document': 'परिचयपत्र',
+        'Certificate': 'प्रमाणपत्र',
+        'None': 'कुनै छैन',
+        'Not shared': 'साझा गरिएको छैन',
+        'Portfolio photo': 'कामको नमुना तस्बिर',
+        'Photo of {name}': '{name} को तस्बिर',
+        '{count} year experience': '{count} वर्षको अनुभव',
+        '{count} years experience': '{count} वर्षको अनुभव',
+        '{count} review': '{count} समीक्षा',
+        '{count} reviews': '{count} समीक्षा',
+        'Call {phone}': '{phone} मा फोन गर्नुहोस्',
+        'Send a booking request to {name}.': '{name} लाई बुकिङ अनुरोध पठाउनुहोस्।',
+        'pending': 'प्रतीक्षामा',
+        'approved': 'स्वीकृत',
+        'rejected': 'अस्वीकृत',
+        'active': 'सक्रिय',
+        'suspended': 'निलम्बित',
+        'confirmed': 'पुष्टि भएको',
+        'declined': 'अस्वीकृत',
+        'user': 'ग्राहक',
+        'provider': 'सेवा प्रदायक',
+        'admin': 'प्रशासक',
+        'Settings': 'सेटिङहरू',
+        'Language': 'भाषा',
+        'Choose your preferred display language.': 'आफूलाई मनपर्ने प्रदर्शन भाषा छान्नुहोस्।',
+        'Save language': 'भाषा सुरक्षित गर्नुहोस्',
+        'Language updated.': 'भाषा परिवर्तन भयो।',
+        'Select a supported language.': 'उपलब्ध भाषा छान्नुहोस्।',
+        'Confirm this account action?': 'यो खाता सम्बन्धी कार्य पुष्टि गर्नुहुन्छ?',
+        'Please log in to continue.': 'अगाडि बढ्न लगइन गर्नुहोस्।',
+        'You do not have permission to open that page.': 'तपाईंलाई यो पृष्ठ खोल्ने अनुमति छैन।',
+        'Invalid email or password.': 'इमेल वा पासवर्ड मिलेन।',
+        'You have been logged out.': 'तपाईं लगआउट हुनुभएको छ।',
+        'No reason given': 'कारण दिइएको छैन',
+        'Your account has been suspended. Reason: {reason}. Please contact support.': 'तपाईंको खाता निलम्बन गरिएको छ। कारण: {reason}। सहायता टोलीलाई सम्पर्क गर्नुहोस्।',
+        'Invalid form token. Please go back and try again.': 'फारम टोकन अमान्य छ। फर्केर फेरि प्रयास गर्नुहोस्।',
+        'This provider has not uploaded any documents, so cannot be approved.': 'यस सेवा प्रदायकले कागजात अपलोड नगरेकाले स्वीकृत गर्न सकिँदैन।',
+        'A reason is required to reject a provider.': 'सेवा प्रदायक अस्वीकृत गर्न कारण दिनुपर्छ।',
+        'Administrator accounts cannot be suspended.': 'प्रशासकको खाता निलम्बन गर्न मिल्दैन।',
+        'Please give a reason for suspending the account.': 'खाता निलम्बन गर्नुको कारण दिनुहोस्।',
+        '{name} was approved and notified.': '{name} लाई स्वीकृत गरी सूचना पठाइएको छ।',
+        '{name} was rejected and notified.': '{name} लाई अस्वीकृत गरी सूचना पठाइएको छ।',
+        '{name} has been suspended.': '{name} को खाता निलम्बन भएको छ।',
+        '{name} has been reactivated.': '{name} को खाता पुनः सक्रिय भएको छ।',
+        'Choose a future date and time.': 'भविष्यको मिति र समय छान्नुहोस्।',
+        'Select a valid service.': 'मान्य सेवा छान्नुहोस्।',
+        'Enter an address (up to 255 characters) and notes up to 1000 characters.': 'ठेगाना (बढीमा २५५ अक्षर) र टिप्पणी (बढीमा १००० अक्षर) लेख्नुहोस्।',
+        'Attach a PNG or JPEG image of at most 2 MB.': 'बढीमा २ एमबीको PNG वा JPEG तस्बिर संलग्न गर्नुहोस्।',
+        'Choose a valid service, date and time.': 'मान्य सेवा, मिति र समय छान्नुहोस्।',
+        'Request sent to the provider. Your booking is pending.': 'सेवा प्रदायकलाई अनुरोध पठाइयो। तपाईंको बुकिङ प्रतीक्षामा छ।',
+        'This provider or service is no longer available.': 'यो सेवा प्रदायक वा सेवा अब उपलब्ध छैन।',
+        'Invalid decision.': 'अमान्य निर्णय।',
+        'Enter a decline reason (1–500 characters).': 'अस्वीकृतिको कारण (१–५०० अक्षर) लेख्नुहोस्।',
+        'Booking updated. The customer has been notified.': 'बुकिङ अद्यावधिक भयो। ग्राहकलाई सूचना पठाइएको छ।',
+        'This request has already been decided.': 'यो अनुरोधबारे पहिले नै निर्णय भइसकेको छ।',
+        'Profile approved': 'प्रोफाइल स्वीकृत भयो',
+        'Profile rejected': 'प्रोफाइल अस्वीकृत भयो',
+        'Account suspended': 'खाता निलम्बित भयो',
+        'Account reactivated': 'खाता पुनः सक्रिय भयो',
+        'New service request': 'नयाँ सेवा अनुरोध',
+        'Booking status updated': 'बुकिङ स्थिति अद्यावधिक भयो',
+        'Congratulations! Your documents were verified and your profile now shows the Verified badge.': 'बधाई छ! तपाईंका कागजात प्रमाणित भए र प्रोफाइलमा प्रमाणित चिन्ह देखिन्छ।',
+        'Your verification was rejected. Reason: {reason}. Please upload correct documents and resubmit.': 'तपाईंको प्रमाणीकरण अस्वीकृत भयो। कारण: {reason}। सही कागजात अपलोड गरी फेरि पठाउनुहोस्।',
+        'Your account was suspended by an administrator. Reason: {reason}.': 'प्रशासकले तपाईंको खाता निलम्बन गरेका छन्। कारण: {reason}।',
+        'Your account has been reactivated. You can log in again.': 'तपाईंको खाता पुनः सक्रिय भएको छ। फेरि लगइन गर्न सक्नुहुन्छ।',
+        '{reference}: {service}. Open Incoming Requests to respond.': '{reference}: {service}। जवाफ दिन आएका अनुरोधहरू खोल्नुहोस्।',
+        '{reference}: Your request was {decision}. See My Bookings for details.': '{reference}: तपाईंको अनुरोध {decision} गरिएको छ। विवरणका लागि मेरा बुकिङहरू हेर्नुहोस्।',
+        'Bad Request': 'अमान्य अनुरोध',
+        'Forbidden': 'अनुमति छैन',
+        'Not Found': 'भेटिएन',
+        'Internal Server Error': 'सर्भरमा समस्या',
+        'The browser (or proxy) sent a request that this server could not understand.': 'सर्भरले अनुरोध बुझ्न सकेन।',
+        "You don't have the permission to access the requested resource. It is either read-protected or not readable by the server.": 'तपाईंलाई अनुरोध गरिएको सामग्री हेर्ने अनुमति छैन।',
+        'The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.': 'अनुरोध गरिएको पृष्ठ भेटिएन। ठेगाना जाँच गरी फेरि प्रयास गर्नुहोस्।',
+        'The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.': 'सर्भरमा समस्या भएकाले अनुरोध पूरा भएन।',
+    }
+
+    @classmethod
+    def normalize(cls, language):
+        return language if language in cls.SUPPORTED else cls.DEFAULT
+
+    @classmethod
+    def translate(cls, language, message, **values):
+        if not isinstance(message, str):
+            return message
+        translated = cls._NEPALI.get(message, message) if language == "ne" else message
+        return translated.format(**values) if values else translated
+
+    @classmethod
+    def system_message(cls, language, message):
+        """Translate existing generated messages at display time, preserving stored data."""
+        if language != "ne" or not isinstance(message, str):
+            return message
+        if message in cls._NEPALI:
+            return cls.translate(language, message)
+        for key in cls._NEPALI:
+            if "{" not in key:
+                continue
+            fields = re.findall(r"\{(\w+)\}", key)
+            pattern = re.escape(key)
+            for field in fields:
+                pattern = pattern.replace(re.escape("{" + field + "}"), "(?P<" + field + ">.+?)")
+            match = re.fullmatch(pattern, message, re.DOTALL)
+            if match:
+                values = match.groupdict()
+                if "decision" in values:
+                    values["decision"] = {"confirmed": "पुष्टि", "declined": "अस्वीकृत"}.get(
+                        values["decision"], values["decision"])
+                if "reason" in values and values["reason"] == "No reason given":
+                    values["reason"] = cls.translate(language, values["reason"])
+                return cls.translate(language, key, **values)
+        return message
