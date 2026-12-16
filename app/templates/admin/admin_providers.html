@@ -12,6 +12,8 @@
     </select>
     <button class="btn" type="submit">Filter</button>
   </form>
+  <p class="table-scroll-hint">Scroll the table sideways if needed to see all columns.</p>
+  <div class="table-scroll providers-table" role="region" aria-label="Provider verification list" tabindex="0">
   <table>
     <tr><th>Name</th><th>Category</th><th>Location</th><th>Verification</th><th>Account</th><th></th></tr>
     {% for p in providers %}
@@ -24,5 +26,6 @@
     </tr>
     {% else %}<tr><td colspan="6">No providers found.</td></tr>{% endfor %}
   </table>
+  </div>
 </div>
 {% endblock %}

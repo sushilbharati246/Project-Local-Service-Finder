@@ -17,6 +17,8 @@
     </select>
     <button class="btn" type="submit">Filter</button>
   </form>
+  <p class="table-scroll-hint">Scroll the table sideways if needed to see all columns.</p>
+  <div class="table-scroll users-table" role="region" aria-label="User management list" tabindex="0">
   <table>
     <tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr>
     {% for u in users %}
@@ -42,5 +44,6 @@
     </tr>
     {% else %}<tr><td colspan="4">No users found.</td></tr>{% endfor %}
   </table>
+  </div>
 </div>
 {% endblock %}

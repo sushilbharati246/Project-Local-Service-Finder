@@ -11,6 +11,8 @@
 </div>
 <div class="card">
   <h3>Waiting for verification</h3>
+  <p class="table-scroll-hint">Scroll the table sideways if needed to see all columns.</p>
+  <div class="table-scroll dashboard-table" role="region" aria-label="Providers waiting for verification" tabindex="0">
   <table>
     <tr><th>Name</th><th>Category</th><th>Location</th><th></th></tr>
     {% for p in pending %}
@@ -18,5 +20,6 @@
         <td><a class="btn small" href="{{ url_for('admin.provider_detail', provider_id=p.id) }}">Review</a></td></tr>
     {% else %}<tr><td colspan="4">No providers are waiting.</td></tr>{% endfor %}
   </table>
+  </div>
 </div>
 {% endblock %}
