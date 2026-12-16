@@ -1,4 +1,4 @@
-"""US 10.2 Part 2: display language for the current browser session."""
+"""US 10.2 Part 2: persistent display language preference."""
 from flask import current_app, flash, redirect, render_template, request, url_for
 
 from app.controllers.admin_controller import check_csrf
@@ -36,10 +36,9 @@ class SettingsController:
                 return render_template('settings/language.html'), 400
             flash('Language updated.', 'success')
             response = redirect(url_for('settings.language'), code=303)
-            # Independent of the persistent login session. Part 3 will add a
-            # durable preference. No max_age/expires means a browser-session cookie.
+            # Independent of the login session; survives logout and browser restart.
             response.set_cookie(LanguageCatalog.COOKIE_NAME, selected,
-                                httponly=True, samesite='Lax',
+                                max_age=365 * 24 * 60 * 60, httponly=True, samesite='Lax',
                                 secure=current_app.config['SESSION_COOKIE_SECURE'], path='/')
             return response
         return render_template('settings/language.html')

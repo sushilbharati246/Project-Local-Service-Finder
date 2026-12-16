@@ -15,7 +15,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const list = document.querySelector('[data-booking-list]');
   const cards = list ? Array.from(list.querySelectorAll('[data-booking-id]')) : [];
   const known = new Map(cards.map(card => [Number(card.dataset.bookingId), card]));
+  // Allow the initial page to load first. Poll only while visible and never
+  // start another request until the previous one has finished.
+  const pollInterval = 3000;
+  let timer = null;
+  let inFlight = false;
+  function schedule() {
+    window.clearTimeout(timer);
+    if (!document.hidden && !inFlight) timer = window.setTimeout(refresh, pollInterval);
+  }
   async function refresh() {
+    if (document.hidden || inFlight) return;
+    inFlight = true;
     try {
       const response = await fetch(count.dataset.updatesUrl, {cache: 'no-store', headers: {'Accept':'application/json'}});
       if (!response.ok || response.redirected) return;
@@ -41,7 +52,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
     } catch (_) { /* next polling cycle retries; ordinary refresh still works */ }
+    finally {
+      inFlight = false;
+      schedule();
+    }
   }
-  refresh();
-  window.setInterval(refresh, 3000);
+  document.addEventListener('visibilitychange', () => {
+    window.clearTimeout(timer);
+    if (!document.hidden && !inFlight) refresh();
+  });
+  schedule();
 });

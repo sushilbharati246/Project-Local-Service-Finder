@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ tr('Local Service Finder') }}{% endblock %}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='language.css') }}">
+<link rel="stylesheet" href="{{ asset_url('style.css') }}">
+<link rel="stylesheet" href="{{ asset_url('responsive.css') }}">
+<link rel="stylesheet" href="{{ asset_url('language.css') }}">
 </head>
 <body data-confirm-account-message="{{ tr('Confirm this account action?') }}" data-booking-labels='{{ booking_status_labels|tojson }}'>
 <div class="nav">
@@ -32,6 +32,6 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </div>
-<script src="{{ url_for('static', filename='script.js') }}" defer></script>
+<script src="{{ asset_url('script.js') }}" defer></script>
 </body>
 </html>

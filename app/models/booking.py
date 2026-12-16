@@ -43,6 +43,17 @@ class BookingModel(BaseModel):
     def for_customer(self, customer_id):
         return self.db.query(_DETAILS + ' WHERE b.customer_id=%s ORDER BY b.id DESC', (customer_id,))
 
+    def customer_updates(self, customer_id):
+        return self.db.query(
+            "SELECT id, status, decline_reason FROM bookings WHERE customer_id=%s ORDER BY id DESC",
+            (customer_id,))
+
+    def provider_updates(self, provider_user_id):
+        return self.db.query(
+            "SELECT b.id, b.status, b.decline_reason FROM bookings b "
+            "JOIN providers p ON p.id=b.provider_id WHERE p.user_id=%s "
+            "ORDER BY (b.status='pending') DESC, b.id DESC", (provider_user_id,))
+
     def decide(self, booking_id, provider_user_id, decision, reason):
         if decision not in ('confirmed', 'declined') or (decision == 'declined' and not reason.strip()) or len(reason) > 500:
             raise ValueError('Invalid booking decision')

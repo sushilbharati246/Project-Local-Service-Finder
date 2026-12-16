@@ -80,7 +80,7 @@ class BookingController:
         return render_template('booking/my_bookings.html', items=self.bookingmodel.for_customer(user['id']))
 
     def updates(self, user):
-        items = self.bookingmodel.for_customer(user['id']) if user['role'] == 'user' else self.bookingmodel.incoming(user['id']) if user['role'] == 'provider' else []
+        items = self.bookingmodel.customer_updates(user['id']) if user['role'] == 'user' else self.bookingmodel.provider_updates(user['id']) if user['role'] == 'provider' else []
         response = jsonify(bookings=[{'id': b['id'], 'status': b['status'], 'reason': b['decline_reason']} for b in items],
                            unread=self.notificationmodel.unread_count(user['id']))
         response.headers['Cache-Control'] = 'no-store'

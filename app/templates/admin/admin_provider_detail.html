@@ -25,7 +25,7 @@
     <div class="doc">
       <a href="{{ url_for('admin.view_document', doc_id=d.id) }}" target="_blank">
         {% if d.original_name.lower().endswith(('.png','.jpg','.jpeg','.gif')) %}
-          <img src="{{ url_for('admin.view_document', doc_id=d.id) }}" alt="{{ d.original_name }}">
+          <img loading="lazy" decoding="async" src="{{ url_for('admin.view_document', doc_id=d.id) }}" alt="{{ d.original_name }}">
         {% else %}<div style="height:130px;padding-top:50px">{{ tr('PDF / file') }}</div>{% endif %}
       </a>
       <div><b>{{ tr('ID document' if d.doc_type == 'id' else 'Certificate') }}</b><br>
