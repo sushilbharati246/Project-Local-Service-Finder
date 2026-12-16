@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Find Providers{% endblock %}
+{% block content %}
+<h1>Verified providers</h1>
+<form class="filters" method="get">
+  <input name="q" value="{{ search }}" placeholder="Search name, category or location">
+  <select name="category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Search</button>
+</form>
+<div class="cards">
+  {% for p in providers %}
+  <a class="card pcard" href="{{ url_for('profile.provider_profile', provider_id=p.id) }}">
+    {% if p.photo_id %}<img class="avatar" src="{{ url_for('profile.media', media_id=p.photo_id) }}" alt="">
+    {% else %}<div class="avatar placeholder">{{ p.full_name[0] }}</div>{% endif %}
+    <b>{{ p.full_name }}</b> <span class="badge approved">&#10003; Verified</span><br>
+    <span class="muted">{{ p.category }} &middot; {{ p.location }}</span><br>
+    {% if p.review_count %}<span class="star-on">&#9733;</span> {{ p.avg_rating }} <span class="muted">({{ p.review_count }})</span>
+    {% else %}<span class="muted">No reviews yet</span>{% endif %}
+  </a>
+  {% else %}<div class="card">No providers found.</div>{% endfor %}
+</div>
+{% endblock %}

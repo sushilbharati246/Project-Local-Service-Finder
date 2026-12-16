@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card"><h1>Welcome, {{ user.full_name }}</h1><p>You are logged in.</p>
+<p><a class="btn" href="{{ url_for('profile.provider_list') }}">Find verified providers</a></p></div>
+{% endblock %}
