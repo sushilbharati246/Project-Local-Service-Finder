@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Privacy settings{% endblock %}
+
+{% block content %}
+{% set event_names = {
+    'account_created': 'Account created', 'login_success': 'Logged in', 'login_failed': 'Wrong password entered',
+    'account_locked': 'Account locked after wrong passwords', 'logout': 'Logged out',
+    'location_consent_granted': 'Location consent given', 'location_consent_withdrawn': 'Location consent withdrawn',
+    'location_saved': 'Location saved', 'location_deleted': 'Saved location deleted', 'data_exported': 'Data downloaded'
+} %}
+<section class="section">
+    <div class="container narrow">
+        <p class="eyebrow">Settings</p>
+        <h1 class="page-title">Privacy &amp; data</h1>
+        <p class="lead">You are in control. Every change below takes effect immediately.</p>
+
+        <!-- Consent -->
+        <article class="card block">
+            <h2>Consent</h2>
+            <div class="switch-row">
+                <div>
+                    <b>Privacy Policy</b>
+                    <p class="muted">Needed to use the service. Withdraw it by deleting your account below.</p>
+                </div>
+                <label class="switch"><input type="checkbox" checked disabled><span class="slider"></span></label>
+            </div>
+            <div class="switch-row">
+                <div>
+                    <b>Use my location</b>
+                    <p class="muted">Lets us show nearby providers when you tap “Use my location”. Turning it off also deletes your saved location.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" data-consent-toggle="location" data-url="{{ url_for('privacy.update_consent') }}" {{ 'checked' if consents.location }}>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </article>
+
+        <!-- Location -->
+        <article class="card block">
+            <h2>Saved location</h2>
+            <p class="location-line" data-location-text>
+                {% if location %}{{ location.latitude }}, {{ location.longitude }} · saved {{ location.saved_at.strftime('%d %b %Y, %H:%M') }}{% else %}No location is saved.{% endif %}
+            </p>
+            <div class="row">
+                <button class="btn btn-primary btn-sm" type="button" data-action="use-location"
+                        data-consented="{{ 'true' if consents.location else 'false' }}"
+                        data-consent-url="{{ url_for('privacy.update_consent') }}"
+                        data-location-url="{{ url_for('privacy.save_location') }}">Use my location</button>
+                {% if location %}
+                <form method="post" action="{{ url_for('privacy.delete_location') }}" class="inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-ghost btn-sm" type="submit">Delete saved location</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+
+        <!-- Export -->
+        <article class="card block">
+            <h2>Your data</h2>
+            <p class="muted">Download everything we hold about you (profile, consents, saved location) as a JSON file.</p>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('privacy.export_data') }}">Download my data</a>
+        </article>
+
+        <!-- History -->
+        <article class="card block">
+            <h2>Consent history</h2>
+            {% if history %}
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>When</th><th>Consent</th><th>Action</th><th>Policy</th></tr></thead>
+                <tbody>
+                {% for h in history %}
+                    <tr>
+                        <td>{{ h.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+                        <td>{{ 'Privacy Policy' if h.consent_type == 'privacy_policy' else 'Location' }}</td>
+                        <td><span class="badge {{ 'badge-ok' if h.action == 'granted' else 'badge-muted' }}">{{ h.action }}</span></td>
+                        <td>v{{ h.policy_version }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+            {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+        </article>
+
+        <article class="card block">
+            <h2>Recent security activity</h2>
+            {% if logs %}
+            <ul class="activity">
+                {% for log in logs %}
+                    <li><span>{{ event_names.get(log.event, log.event) }}</span><time>{{ log.created_at.strftime('%d %b, %H:%M') }}</time></li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+        </article>
+
+        <!-- Danger -->
+        <article class="card block danger" id="danger">
+            <h2>Delete account</h2>
+            <p>This permanently deletes your account, consents, saved location and activity. It cannot be undone.</p>
+            <button class="btn btn-danger" type="button" data-open-dialog="deleteDialog">Delete my account…</button>
+        </article>
+    </div>
+</section>
+
+<dialog class="dialog" id="deleteDialog" aria-labelledby="deleteTitle">
+    <form method="post" action="{{ url_for('privacy.delete_account') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h3 id="deleteTitle">Delete your account?</h3>
+        <p>All your personal data will be erased. Enter your password and type <b>DELETE</b> to confirm.</p>
+        <label class="field">
+            <span>Password</span>
+            <input class="input" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <label class="field">
+            <span>Type DELETE</span>
+            <input class="input" type="text" name="confirm_text" id="confirmText" autocomplete="off" required>
+        </label>
+        <div class="dialog-actions">
+            <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+            <button class="btn btn-danger" type="submit" id="confirmDelete" disabled>Delete forever</button>
+        </div>
+    </form>
+</dialog>
+
+{% include "_location_dialog.html" %}
+{% endblock %}

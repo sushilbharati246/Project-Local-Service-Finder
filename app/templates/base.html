@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Local Service Finder{% endblock %} · Local Service Finder</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+        <div class="container nav-inner">
+            <a class="brand" href="{{ url_for('user.home') }}" aria-label="Local Service Finder home">
+                <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 2C9.9 2 5 6.8 5 12.8 5 21 16 30 16 30s11-9 11-17.2C27 6.8 22.1 2 16 2z" fill="currentColor"/>
+                    <circle cx="16" cy="12.5" r="4.5" fill="var(--surface)"/>
+                </svg>
+                <span>Local<b>Service</b>Finder</span>
+            </a>
+
+            <button class="icon-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu" aria-label="Open menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </button>
+
+            <nav class="nav-menu" id="navMenu">
+                <a href="{{ url_for('user.home') }}" class="{{ 'active' if request.endpoint == 'user.home' }}">Home</a>
+                <a href="{{ url_for('user.about') }}" class="{{ 'active' if request.endpoint == 'user.about' }}">About</a>
+                <a href="{{ url_for('user.contact') }}" class="{{ 'active' if request.endpoint == 'user.contact' }}">Contact</a>
+                <a href="{{ url_for('account.help') }}" class="{{ 'active' if request.endpoint == 'account.help' }}">Help</a>
+                {% if logged_in %}
+                    <a href="{{ url_for('account.dashboard') }}" class="{{ 'active' if request.endpoint == 'account.dashboard' }}">Dashboard</a>
+                    <a href="{{ url_for('account.profile') }}" class="{{ 'active' if request.endpoint == 'account.profile' }}">Profile</a>
+                    <a href="{{ url_for('privacy.settings') }}" class="{{ 'active' if request.endpoint == 'privacy.settings' }}">Privacy</a>
+                    <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-sm">Log in</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Sign up</a>
+                {% endif %}
+                <button class="icon-btn" id="themeToggle" aria-label="Switch light / dark theme" title="Switch theme">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="container flashes" role="status">
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" aria-label="Dismiss">×</button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <span>© 2026 Local Service Finder</span>
+            <span class="footer-lock">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v2z" fill="currentColor"/></svg>
+                Your data is encrypted
+            </span>
+            <a href="{{ url_for('privacy.policy') }}">Privacy Policy</a>
+        </div>
+    </footer>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
