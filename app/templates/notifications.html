@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Notifications{% endblock %}
+{% block title %}{{ tr('Notifications') }}{% endblock %}
 {% block content %}
-<h1>Notifications</h1>
+<h1>{{ tr('Notifications') }}</h1>
 {% for n in items %}
   <div class="note {{ 'unread' if not n.is_read }}">
-    <b>{{ n.title }}</b><br>{{ n.message }}<br><small>{{ n.created_at }}</small>
+    <b>{{ system_message(n.title) }}</b><br>{{ system_message(n.message) }}<br><small>{{ n.created_at }}</small>
   </div>
 {% else %}
-  <div class="card">No notifications yet.</div>
+  <div class="card">{{ tr('No notifications yet.') }}</div>
 {% endfor %}
 {% endblock %}

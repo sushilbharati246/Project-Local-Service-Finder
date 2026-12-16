@@ -1,30 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Providers{% endblock %}
+{% block title %}{{ tr('Providers') }}{% endblock %}
 {% block content %}
-<h1>Verify Providers</h1>
+<h1>{{ tr('Verify Providers') }}</h1>
 <div class="card">
   <form class="filters" method="get">
-    <input name="q" value="{{ search }}" placeholder="Search name, email, category, location">
+    <input name="q" value="{{ search }}" placeholder="{{ tr('Search name, email, category, location') }}">
     <select name="status">
-      <option value="">All statuses</option>
+      <option value="">{{ tr('All statuses') }}</option>
       {% for s in ['pending','approved','rejected'] %}
-      <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|capitalize }}</option>{% endfor %}
+      <option value="{{ s }}" {{ 'selected' if status == s }}>{{ status_label(s) }}</option>{% endfor %}
     </select>
-    <button class="btn" type="submit">Filter</button>
+    <button class="btn" type="submit">{{ tr('Filter') }}</button>
   </form>
-  <p class="table-scroll-hint">Scroll the table sideways if needed to see all columns.</p>
-  <div class="table-scroll providers-table" role="region" aria-label="Provider verification list" tabindex="0">
+  <p class="table-scroll-hint">{{ tr('Scroll the table sideways if needed to see all columns.') }}</p>
+  <div class="table-scroll providers-table" role="region" aria-label="{{ tr('Provider verification list') }}" tabindex="0">
   <table>
-    <tr><th>Name</th><th>Category</th><th>Location</th><th>Verification</th><th>Account</th><th></th></tr>
+    <tr><th>{{ tr('Name') }}</th><th>{{ tr('Category') }}</th><th>{{ tr('Location') }}</th><th>{{ tr('Verification') }}</th><th>{{ tr('Account') }}</th><th></th></tr>
     {% for p in providers %}
     <tr>
       <td>{{ p.full_name }}<br><small>{{ p.email }}</small></td>
       <td>{{ p.category }}</td><td>{{ p.location }}</td>
-      <td><span class="badge {{ p.verification_status }}">{{ p.verification_status }}</span></td>
-      <td><span class="badge {{ p.account_status }}">{{ p.account_status }}</span></td>
-      <td><a class="btn small" href="{{ url_for('admin.provider_detail', provider_id=p.id) }}">Open</a></td>
+      <td><span class="badge {{ p.verification_status }}">{{ status_label(p.verification_status, false) }}</span></td>
+      <td><span class="badge {{ p.account_status }}">{{ status_label(p.account_status, false) }}</span></td>
+      <td><a class="btn small" href="{{ url_for('admin.provider_detail', provider_id=p.id) }}">{{ tr('Open') }}</a></td>
     </tr>
-    {% else %}<tr><td colspan="6">No providers found.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="6">{{ tr('No providers found.') }}</td></tr>{% endfor %}
   </table>
   </div>
 </div>

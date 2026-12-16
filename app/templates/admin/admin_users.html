@@ -1,48 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Manage Users{% endblock %}
+{% block title %}{{ tr('Manage Users') }}{% endblock %}
 {% block content %}
-<h1>Manage Users</h1>
+<h1>{{ tr('Manage Users') }}</h1>
 <div class="card">
   <form class="filters" method="get">
-    <input name="q" value="{{ search }}" placeholder="Search name, email, phone">
+    <input name="q" value="{{ search }}" placeholder="{{ tr('Search name, email, phone') }}">
     <select name="role">
-      <option value="">All roles</option>
-      <option value="user" {{ 'selected' if role == 'user' }}>Customers</option>
-      <option value="provider" {{ 'selected' if role == 'provider' }}>Providers</option>
+      <option value="">{{ tr('All roles') }}</option>
+      <option value="user" {{ 'selected' if role == 'user' }}>{{ tr('Customers') }}</option>
+      <option value="provider" {{ 'selected' if role == 'provider' }}>{{ tr('Providers') }}</option>
     </select>
     <select name="status">
-      <option value="">All statuses</option>
-      <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
-      <option value="suspended" {{ 'selected' if status == 'suspended' }}>Suspended</option>
+      <option value="">{{ tr('All statuses') }}</option>
+      <option value="active" {{ 'selected' if status == 'active' }}>{{ tr('Active') }}</option>
+      <option value="suspended" {{ 'selected' if status == 'suspended' }}>{{ tr('Suspended') }}</option>
     </select>
-    <button class="btn" type="submit">Filter</button>
+    <button class="btn" type="submit">{{ tr('Filter') }}</button>
   </form>
-  <p class="table-scroll-hint">Scroll the table sideways if needed to see all columns.</p>
-  <div class="table-scroll users-table" role="region" aria-label="User management list" tabindex="0">
+  <p class="table-scroll-hint">{{ tr('Scroll the table sideways if needed to see all columns.') }}</p>
+  <div class="table-scroll users-table" role="region" aria-label="{{ tr('User management list') }}" tabindex="0">
   <table>
-    <tr><th>Name</th><th>Role</th><th>Status</th><th>Action</th></tr>
+    <tr><th>{{ tr('Name') }}</th><th>{{ tr('Role') }}</th><th>{{ tr('Status') }}</th><th>{{ tr('Action') }}</th></tr>
     {% for u in users %}
     <tr>
       <td>{{ u.full_name }}<br><small>{{ u.email }}</small></td>
-      <td>{{ u.role|capitalize }}</td>
-      <td><span class="badge {{ u.status }}">{{ u.status }}</span>
+      <td>{{ status_label(u.role) }}</td>
+      <td><span class="badge {{ u.status }}">{{ status_label(u.status, false) }}</span>
           {% if u.suspension_reason %}<br><small>{{ u.suspension_reason }}</small>{% endif %}</td>
       <td>
         {% if u.status == 'suspended' %}
         <form method="post" action="{{ url_for('admin.reactivate_user', user_id=u.id) }}">
           <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-          <button class="btn small" type="submit">Reactivate</button>
+          <button class="btn small" type="submit">{{ tr('Reactivate') }}</button>
         </form>
         {% else %}
         <form class="inline" method="post" action="{{ url_for('admin.suspend_user', user_id=u.id) }}">
           <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-          <input name="reason" placeholder="Reason" required>
-          <button class="btn red small" type="submit">Suspend</button>
+          <input name="reason" placeholder="{{ tr('Reason') }}" required>
+          <button class="btn red small" type="submit" data-confirm-account="true">{{ tr('Suspend') }}</button>
         </form>
         {% endif %}
       </td>
     </tr>
-    {% else %}<tr><td colspan="4">No users found.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="4">{{ tr('No users found.') }}</td></tr>{% endfor %}
   </table>
   </div>
 </div>

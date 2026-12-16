@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('form').forEach(form => {
     form.addEventListener('submit', event => {
       const button = event.submitter;
-      if (button && /suspend|reject/i.test(button.textContent) && !window.confirm('Confirm this account action?')) event.preventDefault();
+      if (button && button.hasAttribute('data-confirm-account') && !window.confirm(document.body.dataset.confirmAccountMessage)) event.preventDefault();
     });
   });
 });
@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
   const count = document.querySelector('#notification-count');
   if (!count) return;
+  const labels = JSON.parse(document.body.dataset.bookingLabels || '{}');
   const list = document.querySelector('[data-booking-list]');
   const cards = list ? Array.from(list.querySelectorAll('[data-booking-id]')) : [];
   const known = new Map(cards.map(card => [Number(card.dataset.bookingId), card]));
@@ -33,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (card.dataset.status !== b.status) {
             card.dataset.status = b.status;
             badge.className = 'badge ' + b.status;
-            badge.textContent = b.status.charAt(0).toUpperCase() + b.status.slice(1);
+            badge.textContent = labels[b.status] || b.status.charAt(0).toUpperCase() + b.status.slice(1);
           }
           card.querySelector('[data-decline-line]').hidden = b.status !== 'declined';
           card.querySelector('[data-decline-reason]').textContent = b.reason || '';

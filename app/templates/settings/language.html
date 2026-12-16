@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Settings') }} — {{ tr('Language') }}{% endblock %}
+{% block content %}
+<div class="card language-settings">
+  <h1>{{ tr('Settings') }}</h1>
+  <h3>{{ tr('Language') }}</h3>
+  <p>{{ tr('Choose your preferred display language.') }}</p>
+  <form method="post" action="{{ url_for('settings.language') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="language">{{ tr('Language') }}</label>
+    <select id="language" name="language" required>
+      <option value="en" lang="en" {% if language == 'en' %}selected{% endif %}>English</option>
+      <option value="ne" lang="ne" {% if language == 'ne' %}selected{% endif %}>नेपाली (Nepali)</option>
+    </select>
+    <p><button class="btn" type="submit">{{ tr('Save language') }}</button></p>
+  </form>
+</div>
+{% endblock %}

@@ -21,12 +21,14 @@ def create_app(config_overrides=None):
     from app.routes.auth_routes import user_bp
 
     from app.routes.booking_routes import booking_bp
+    from app.routes.settings_routes import settings_bp
 
     app.teardown_appcontext(close_db)
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(booking_bp)
+    app.register_blueprint(settings_bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     @app.after_request
