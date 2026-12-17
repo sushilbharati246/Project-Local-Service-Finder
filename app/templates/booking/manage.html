@@ -24,4 +24,33 @@
   {% endif %}
   <p class="muted">{{ tr('This page currently provides a read-only booking review.') }}</p>
 </div>
+<div class="card" data-cancellation-eligibility="{{ 'ineligible' if cancellation_error else 'eligible' }}">
+  <h3>{{ tr('Cancellation policy') }}</h3>
+  <ul>
+    <li>{{ tr('Only pending or confirmed bookings can be cancelled.') }}</li>
+    <li>{{ tr('Bookings can be cancelled before the scheduled appointment starts.') }}</li>
+    <li>{{ tr('A cancellation reason is required.') }}</li>
+  </ul>
+  {% if preview_error and preview_error != cancellation_error %}
+    <p class="flash error" role="alert">{{ tr(preview_error) }}</p>
+  {% endif %}
+  {% if cancellation_error %}
+    <p>{{ tr(cancellation_error) }}</p>
+  {% elif not preview %}
+    <form class="decline-form" method="post" action="{{ url_for('booking.cancellation_preview', booking_id=b.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="reason">{{ tr('Cancellation reason') }}</label>
+      <textarea id="reason" name="reason" rows="3" maxlength="{{ reason_limit }}" required>{{ reason }}</textarea>
+      <button type="submit" class="btn">{{ tr('Check cancellation') }}</button>
+    </form>
+  {% endif %}
+  {% if preview and not cancellation_error %}
+    <div class="flash success" role="status">
+      <strong>{{ tr('Cancellation request passed validation.') }}</strong>
+      <p>{{ tr('Reason:') }} {{ reason }}</p>
+    </div>
+    <p><a href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Edit cancellation reason') }}</a></p>
+  {% endif %}
+  <p class="muted">{{ tr('Preview only. Your booking remains unchanged.') }}</p>
+</div>
 {% endblock %}

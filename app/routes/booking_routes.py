@@ -16,3 +16,8 @@ booking_bp.add_url_rule('/booking/<int:booking_id>/photo', endpoint='photo', vie
 # US 5.3 Part 1 — read-only customer management page.
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>', endpoint='manage',
                         view_func=login_required('user')(management.details), methods=['GET'])
+
+# US 5.3 Part 2 — validate a cancellation request without modifying the booking.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/cancellation-preview',
+                        endpoint='cancellation_preview',
+                        view_func=login_required('user')(management.cancellation_preview), methods=['POST'])
