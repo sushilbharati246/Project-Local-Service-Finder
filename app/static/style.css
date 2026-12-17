@@ -48,3 +48,6 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 .confirmed{background:#d9f2df;color:var(--green)}.declined{background:#f8dcd8;color:var(--red)}
 .booking-form{max-width:680px;margin:0 auto}.booking-form label,.decline-form label{display:block;margin:14px 0 5px}.booking-form button{margin-top:10px}
 .booking-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.booking-heading h3{margin:0}.booking-details dd,.booking-card dd{overflow-wrap:anywhere;white-space:pre-wrap}.booking-actions{align-items:flex-start;margin-top:18px}.booking-actions details{flex:1;max-width:460px}.booking-actions summary{width:max-content;list-style:none}.booking-actions summary::-webkit-details-marker{display:none}.decline-form button{margin-top:8px}#notification-count{background:#fff;color:var(--dark);border-radius:10px;padding:1px 6px;font-size:12px;font-weight:700}[hidden]{display:none!important}
+
+/* US 5.3 Part 3 — distinguish customer cancellations from provider declines. */
+.cancelled{background:#e4ebe6;color:#46534a}

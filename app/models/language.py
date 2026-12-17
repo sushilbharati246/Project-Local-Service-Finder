@@ -113,6 +113,16 @@ class LanguageCatalog:
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
         # US 5.3 Part 1 — booking management.
+        # US 5.3 Part 3 — cancellation result and provider notification.
+        'cancelled': 'रद्द भएको',
+        'Cancelled at': 'रद्द गरिएको समय',
+        'Confirm cancellation': 'बुकिङ रद्द गर्ने पुष्टि गर्नुहोस्',
+        'Confirm cancellation to update the booking and notify the provider.': 'बुकिङ परिवर्तन गर्न र सेवा प्रदायकलाई सूचना पठाउन रद्द गर्ने पुष्टि गर्नुहोस्।',
+        'Please confirm the cancellation.': 'बुकिङ रद्द गर्ने पुष्टि गर्नुहोस्।',
+        'This booking has already been cancelled.': 'यो बुकिङ पहिले नै रद्द गरिएको छ।',
+        'Booking cancelled. The provider has been notified.': 'बुकिङ रद्द भएको छ। सेवा प्रदायकलाई सूचना पठाइएको छ।',
+        'Booking cancelled': 'बुकिङ रद्द भयो',
+        '{reference}: The customer cancelled this booking. See Incoming Requests for details.': '{reference}: ग्राहकले यो बुकिङ रद्द गरेका छन्। विवरणका लागि आएका अनुरोधहरू हेर्नुहोस्।',
         # US 5.3 Part 2 — cancellation policy preview.
         'Cancellation policy': 'बुकिङ रद्द गर्ने नियम',
         'Only pending or confirmed bookings can be cancelled.': 'प्रतीक्षामा रहेका वा पुष्टि भएका बुकिङ मात्र रद्द गर्न सकिन्छ।',

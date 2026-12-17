@@ -49,6 +49,13 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           card.querySelector('[data-decline-line]').hidden = b.status !== 'declined';
           card.querySelector('[data-decline-reason]').textContent = b.reason || '';
+          card.querySelectorAll('[data-cancel-detail]').forEach(el => {
+            el.hidden = b.status !== 'cancelled';
+          });
+          const cancellationReason = card.querySelector('[data-cancellation-reason]');
+          if (cancellationReason) cancellationReason.textContent = b.cancellation_reason || '';
+          const cancelledAt = card.querySelector('[data-cancelled-at]');
+          if (cancelledAt) cancelledAt.textContent = b.cancelled_at || '';
         });
       }
     } catch (_) { /* next polling cycle retries; ordinary refresh still works */ }

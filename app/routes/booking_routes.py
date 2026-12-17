@@ -21,3 +21,7 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>', endpoint='manage',
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/cancellation-preview',
                         endpoint='cancellation_preview',
                         view_func=login_required('user')(management.cancellation_preview), methods=['POST'])
+
+# US 5.3 Part 3 — explicit confirmation; revalidates policy under a database lock.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/cancel', endpoint='cancel',
+                        view_func=login_required('user')(management.cancel), methods=['POST'])

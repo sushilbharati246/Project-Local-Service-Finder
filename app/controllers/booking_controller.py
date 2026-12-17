@@ -81,7 +81,10 @@ class BookingController:
 
     def updates(self, user):
         items = self.bookingmodel.customer_updates(user['id']) if user['role'] == 'user' else self.bookingmodel.provider_updates(user['id']) if user['role'] == 'provider' else []
-        response = jsonify(bookings=[{'id': b['id'], 'status': b['status'], 'reason': b['decline_reason']} for b in items],
+        response = jsonify(bookings=[{'id': b['id'], 'status': b['status'], 'reason': b['decline_reason'],
+                                      'cancellation_reason': b.get('cancellation_reason'),
+                                      'cancelled_at': str(b['cancelled_at']) if b.get('cancelled_at') else None}
+                                     for b in items],
                            unread=self.notificationmodel.unread_count(user['id']))
         response.headers['Cache-Control'] = 'no-store'
         return response

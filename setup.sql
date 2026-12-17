@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS notifications (
         message VARCHAR(500) NOT NULL,
         is_read INTEGER NOT NULL DEFAULT 0,
         created_at DATETIME NOT NULL
-    );
+    ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS provider_services (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -86,14 +86,17 @@ CREATE TABLE IF NOT EXISTS bookings (
     photo_name VARCHAR(200),
     photo_mime VARCHAR(30),
     photo_data MEDIUMBLOB,
-    status ENUM('pending','confirmed','declined') NOT NULL DEFAULT 'pending',
+    status ENUM('pending','confirmed','declined','cancelled') NOT NULL DEFAULT 'pending',
     decline_reason VARCHAR(500),
+    cancellation_reason VARCHAR(500),
+    cancelled_at DATETIME,
     created_at DATETIME NOT NULL,
     decided_at DATETIME,
     CONSTRAINT fk_booking_customer FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_booking_provider FOREIGN KEY (provider_id) REFERENCES providers(id),
     CONSTRAINT fk_booking_service FOREIGN KEY (service_id) REFERENCES provider_services(id),
-    CONSTRAINT chk_booking_decline CHECK (status <> 'declined' OR (decline_reason IS NOT NULL AND CHAR_LENGTH(TRIM(decline_reason)) > 0)),
+    CONSTRAINT chk_booking_decline_required CHECK (status <> 'declined' OR (decline_reason IS NOT NULL AND CHAR_LENGTH(TRIM(decline_reason)) > 0)),
+    CONSTRAINT chk_booking_cancel_required CHECK (status <> 'cancelled' OR (cancellation_reason IS NOT NULL AND CHAR_LENGTH(TRIM(cancellation_reason)) > 0 AND cancelled_at IS NOT NULL)),
     INDEX ix_booking_provider_status (provider_id, status),
     INDEX ix_booking_customer (customer_id)
 ) ENGINE=InnoDB;

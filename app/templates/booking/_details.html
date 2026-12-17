@@ -7,4 +7,6 @@
 <dt>{{ tr('Notes') }}</dt><dd>{{ b.notes or tr('None') }}</dd>
 {% if b.photo_name %}<dt>{{ tr('Photo') }}</dt><dd><a href="{{ url_for('booking.photo', booking_id=b.id) }}">{{ b.photo_name }}</a></dd>{% endif %}
 <dt>{{ tr('Requested at') }}</dt><dd>{{ b.created_at }}</dd>
+<dt data-cancel-detail {% if b.status != 'cancelled' %}hidden{% endif %}>{{ tr('Cancellation reason') }}</dt><dd data-cancel-detail data-cancellation-reason {% if b.status != 'cancelled' %}hidden{% endif %}>{{ b.cancellation_reason or '' }}</dd>
+<dt data-cancel-detail {% if b.status != 'cancelled' %}hidden{% endif %}>{{ tr('Cancelled at') }}</dt><dd data-cancel-detail data-cancelled-at {% if b.status != 'cancelled' %}hidden{% endif %}>{{ b.cancelled_at or '' }}</dd>
 </dl>

@@ -63,7 +63,7 @@ class BookingManagementTests(unittest.TestCase):
                 self.assertEqual(page.status_code, 200)
                 self.assertIn(b'LSF-TEST-11', page.data)
                 self.assertIn(b'data-booking-eligibility="eligible"', page.data)
-                self.assertIn(b'read-only booking review', page.data)
+                self.assertIn(b'Cancellation policy', page.data)
                 query.assert_called_once_with(11, 2)
 
     def test_declined_bookings_are_read_only(self):

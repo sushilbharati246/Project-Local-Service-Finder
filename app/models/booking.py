@@ -1,4 +1,5 @@
 """US 5.2 - MySQL booking requests and atomic notifications."""
+from datetime import datetime
 from uuid import uuid4
 from .base_model import BaseModel
 from .provider import NotificationModel
@@ -7,6 +8,7 @@ from .user import now
 _DETAILS = """SELECT b.id, b.reference, b.customer_id, b.provider_id, b.service_id,
  b.service_name, b.price, b.service_date, b.service_time, b.address, b.notes,
  b.photo_name, b.status, b.decline_reason, b.created_at, b.decided_at,
+ b.cancellation_reason, b.cancelled_at,
  c.full_name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
  u.full_name AS provider_name
  FROM bookings b JOIN users c ON c.id=b.customer_id
@@ -57,12 +59,13 @@ class BookingModel(BaseModel):
 
     def customer_updates(self, customer_id):
         return self.db.query(
-            "SELECT id, status, decline_reason FROM bookings WHERE customer_id=%s ORDER BY id DESC",
+            "SELECT id, status, decline_reason, cancellation_reason, cancelled_at FROM bookings "
+            "WHERE customer_id=%s ORDER BY id DESC",
             (customer_id,))
 
     def provider_updates(self, provider_user_id):
         return self.db.query(
-            "SELECT b.id, b.status, b.decline_reason FROM bookings b "
+            "SELECT b.id, b.status, b.decline_reason, b.cancellation_reason, b.cancelled_at FROM bookings b "
             "JOIN providers p ON p.id=b.provider_id WHERE p.user_id=%s "
             "ORDER BY (b.status='pending') DESC, b.id DESC", (provider_user_id,))
 
@@ -85,6 +88,37 @@ class BookingModel(BaseModel):
             message = f'{item["reference"]}: Your request was {decision}. See My Bookings for details.'
             NotificationModel().add(item['customer_id'], 'Booking status updated', message)
             return 'updated'
+
+    def cancel(self, booking_id, customer_id, reason):
+        """Re-check policy under a row lock; save cancellation and notification atomically."""
+        # Local import avoids a circular import: the policy uses status eligibility above.
+        from .cancellation_policy import CancellationPolicy
+
+        db = self.db
+        with db.transaction():
+            item = db.query("""SELECT b.id, b.status, b.reference, b.service_date,
+                b.service_time, p.user_id AS provider_user_id FROM bookings b
+                JOIN providers p ON p.id=b.provider_id
+                WHERE b.id=%s AND b.customer_id=%s FOR UPDATE""",
+                (booking_id, customer_id), one=True)
+            if item is None:
+                return 'missing', None
+            if item['status'] == 'cancelled':
+                return 'invalid', 'This booking has already been cancelled.'
+            current_time = datetime.now()
+            normalized_reason, error = CancellationPolicy().validate(item, reason, current_time)
+            if error:
+                return 'invalid', error
+
+            db.execute("""UPDATE bookings SET status=%s, cancellation_reason=%s, cancelled_at=%s
+                WHERE id=%s AND customer_id=%s""",
+                ('cancelled', normalized_reason, current_time, booking_id, customer_id))
+            # NotificationModel uses the same request-local database connection.
+            # If insertion fails, the transaction rolls back both writes.
+            NotificationModel().add(
+                item['provider_user_id'], 'Booking cancelled',
+                f'{item["reference"]}: The customer cancelled this booking. See Incoming Requests for details.')
+            return 'cancelled', None
 
     def photo(self, booking_id, user_id, role):
         clause = {'provider': 'p.user_id', 'user': 'b.customer_id'}.get(role)

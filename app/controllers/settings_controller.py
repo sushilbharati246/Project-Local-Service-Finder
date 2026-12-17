@@ -24,7 +24,7 @@ class SettingsController:
             'tr': translate,
             'status_label': status_label,
             'system_message': lambda message: LanguageCatalog.system_message(language, message),
-            'booking_status_labels': {key: status_label(key) for key in ('pending', 'confirmed', 'declined')},
+            'booking_status_labels': {key: status_label(key) for key in ('pending', 'confirmed', 'declined', 'cancelled')},
         }
 
     def language(self):
