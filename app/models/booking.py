@@ -43,6 +43,18 @@ class BookingModel(BaseModel):
     def for_customer(self, customer_id):
         return self.db.query(_DETAILS + ' WHERE b.customer_id=%s ORDER BY b.id DESC', (customer_id,))
 
+    # US 5.3 Part 1 — customer-owned booking review.
+    def get_for_customer(self, booking_id, customer_id):
+        """Fetch one booking only if it belongs to the signed-in customer."""
+        return self.db.query(
+            _DETAILS + " WHERE b.id=%s AND b.customer_id=%s",
+            (booking_id, customer_id), one=True)
+
+    @staticmethod
+    def has_manageable_status(status):
+        """Status eligibility only; cancellation policy comes in Part 2."""
+        return status in ('pending', 'confirmed')
+
     def customer_updates(self, customer_id):
         return self.db.query(
             "SELECT id, status, decline_reason FROM bookings WHERE customer_id=%s ORDER BY id DESC",

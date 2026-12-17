@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Manage booking') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('booking.my_bookings') }}">&larr; {{ tr('Back to my bookings') }}</a></p>
+<h1>{{ tr('Manage booking') }}</h1>
+<div class="card booking-card">
+  <div class="booking-heading">
+    <h3>{{ b.reference }}</h3>
+    <span class="badge {{ b.status }}">{{ status_label(b.status) }}</span>
+  </div>
+  <p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
+  {% include 'booking/_details.html' %}
+  {% if b.status == 'declined' %}
+    <p><strong>{{ tr('Decline reason:') }}</strong> {{ b.decline_reason or tr('None') }}</p>
+  {% endif %}
+</div>
+<div class="card" data-booking-eligibility="{{ 'eligible' if status_eligible else 'ineligible' }}">
+  <h3>{{ tr('Status') }}</h3>
+  {% if status_eligible %}
+    <p><span class="badge approved">{{ tr('Eligible booking status') }}</span></p>
+    <p>{{ tr('Pending and confirmed bookings are eligible for change requests, subject to booking rules.') }}</p>
+  {% else %}
+    <p>{{ tr('This booking status is not eligible for changes.') }}</p>
+  {% endif %}
+  <p class="muted">{{ tr('This page currently provides a read-only booking review.') }}</p>
+</div>
+{% endblock %}

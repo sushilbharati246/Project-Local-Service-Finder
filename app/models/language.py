@@ -112,6 +112,13 @@ class LanguageCatalog:
         'Your requests have changed.': 'तपाईंका अनुरोधहरू परिवर्तन भएका छन्।',
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
+        # US 5.3 Part 1 — booking management.
+        'Manage booking': 'बुकिङ व्यवस्थापन',
+        'Back to my bookings': 'मेरा बुकिङहरूमा फर्कनुहोस्',
+        'Eligible booking status': 'योग्य बुकिङ स्थिति',
+        'Pending and confirmed bookings are eligible for change requests, subject to booking rules.': 'प्रतीक्षारत र पुष्टि भएका बुकिङहरूमा बुकिङ नियमअनुसार परिवर्तन अनुरोध गर्न मिल्छ।',
+        'This booking status is not eligible for changes.': 'यो बुकिङ स्थितिमा परिवर्तन गर्न मिल्दैन।',
+        'This page currently provides a read-only booking review.': 'यो पृष्ठमा हाल बुकिङ विवरण हेर्न मात्र मिल्छ।',
         'Customer': 'ग्राहक',
         'Accept request': 'अनुरोध स्वीकार गर्नुहोस्',
         'Decline request': 'अनुरोध अस्वीकार गर्नुहोस्',
