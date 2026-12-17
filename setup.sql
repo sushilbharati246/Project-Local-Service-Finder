@@ -101,4 +101,15 @@ CREATE TABLE IF NOT EXISTS bookings (
     INDEX ix_booking_customer (customer_id)
 ) ENGINE=InnoDB;
 
+-- Week 4 / US 5.3 Part 4: explicit rescheduling start times.
+CREATE TABLE IF NOT EXISTS provider_reschedule_slots (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    provider_id INT NOT NULL,
+    starts_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL,
+    CONSTRAINT fk_reschedule_slot_provider FOREIGN KEY (provider_id) REFERENCES providers(id),
+    CONSTRAINT chk_reschedule_slot_minute CHECK (SECOND(starts_at) = 0),
+    UNIQUE KEY uq_reschedule_provider_start (provider_id, starts_at)
+) ENGINE=InnoDB;
+
 SHOW TABLES;

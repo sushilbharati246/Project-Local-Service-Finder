@@ -58,4 +58,11 @@
     <p><a href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Edit cancellation reason') }}</a></p>
   {% endif %}
 </div>
+{% if reschedule_eligible %}
+<div class="card">
+  <h3>{{ tr('Reschedule booking') }}</h3>
+  <p>{{ tr('Review the times published by your service provider.') }}</p>
+  <a class="btn" href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Review rescheduling times') }}</a>
+</div>
+{% endif %}
 {% endblock %}

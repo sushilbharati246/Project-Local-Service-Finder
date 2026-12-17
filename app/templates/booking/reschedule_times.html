@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Review rescheduling times') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('booking.manage', booking_id=b.id) }}">&larr; {{ tr('Manage booking') }}</a></p>
+<h1>{{ tr('Review rescheduling times') }}</h1>
+<div class="card">
+  <h3>{{ b.reference }}</h3>
+  <p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
+  <p><strong>{{ tr('Current appointment') }}:</strong> {{ b.service_date }} {{ b.service_time }}</p>
+</div>
+<div class="card">
+  <h3>{{ tr('Provider-published times') }}</h3>
+  <p class="muted">{{ tr('These are published times, not confirmed free slots. Booking conflicts will be checked before rescheduling becomes available.') }}</p>
+  {% for slot in slots %}
+    <div class="note" data-slot-id="{{ slot.id }}"><time datetime="{{ slot.starts_at.isoformat(timespec='minutes') }}">{{ slot.starts_at.strftime('%Y-%m-%d %H:%M') }}</time></div>
+  {% else %}
+    <p>{{ tr('No future rescheduling times have been published.') }}</p>
+  {% endfor %}
+  <p class="muted">{{ tr('Your booking remains unchanged.') }}</p>
+</div>
+{% endblock %}

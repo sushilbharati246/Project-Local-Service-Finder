@@ -3,6 +3,7 @@ from flask import abort, flash, redirect, render_template, request, session, url
 from app.controllers.admin_controller import check_csrf
 from app.models.booking import BookingModel
 from app.models.cancellation_policy import CancellationPolicy
+from app.models.reschedule_availability import ReschedulingPolicy
 
 
 class BookingManagementController:
@@ -22,6 +23,7 @@ class BookingManagementController:
             'booking/manage.html',
             b=booking,
             status_eligible=self.bookingmodel.has_manageable_status(booking['status']),
+            reschedule_eligible=ReschedulingPolicy.eligible(booking),
             cancellation_error=self.policy.eligibility_error(booking),
             preview=preview,
             reason=reason,

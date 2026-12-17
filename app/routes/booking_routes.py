@@ -2,9 +2,11 @@ from flask import Blueprint
 from app.controllers.auth_controller import login_required
 from app.controllers.booking_controller import BookingController
 from app.controllers.booking_management_controller import BookingManagementController
+from app.controllers.reschedule_availability_controller import RescheduleAvailabilityController
 
 c = BookingController()
 management = BookingManagementController()
+availability = RescheduleAvailabilityController()
 booking_bp = Blueprint('booking', __name__)
 booking_bp.add_url_rule('/book/<int:provider_id>', endpoint='book', view_func=login_required('user')(c.book), methods=['GET', 'POST'])
 booking_bp.add_url_rule('/provider/requests', endpoint='incoming', view_func=login_required('provider')(c.incoming))
@@ -25,3 +27,13 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/cancellation-preview',
 # US 5.3 Part 3 — explicit confirmation; revalidates policy under a database lock.
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/cancel', endpoint='cancel',
                         view_func=login_required('user')(management.cancel), methods=['POST'])
+
+# US 5.3 Part 4 — narrow rescheduling source; the provider publishes exact starts.
+booking_bp.add_url_rule('/provider/reschedule-slots', endpoint='reschedule_slots',
+                        view_func=login_required('provider')(availability.provider_slots), methods=['GET'])
+booking_bp.add_url_rule('/provider/reschedule-slots/add', endpoint='add_reschedule_slot',
+                        view_func=login_required('provider')(availability.add_slot), methods=['POST'])
+booking_bp.add_url_rule('/provider/reschedule-slots/<int:slot_id>/remove', endpoint='remove_reschedule_slot',
+                        view_func=login_required('provider')(availability.remove_slot), methods=['POST'])
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-times', endpoint='reschedule_times',
+                        view_func=login_required('user')(availability.customer_times), methods=['GET'])

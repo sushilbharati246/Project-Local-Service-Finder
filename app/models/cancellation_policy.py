@@ -10,7 +10,7 @@ class CancellationPolicy:
     MAX_REASON_LENGTH = 500
 
     @staticmethod
-    def _scheduled_start(booking):
+    def scheduled_start(booking):
         """Normalize MySQL DATE/TIME (PyMySQL TIME is typically timedelta)."""
         day = booking.get('service_date')
         clock = booking.get('service_time')
@@ -32,7 +32,7 @@ class CancellationPolicy:
         if not BookingModel.has_manageable_status(booking.get('status')):
             return 'Only pending or confirmed bookings can be cancelled.'
         try:
-            start = self._scheduled_start(booking)
+            start = self.scheduled_start(booking)
         except (ValueError, TypeError, OverflowError):
             return 'The booking date or time is invalid.'
         # Match the existing booking controller's local server clock.
