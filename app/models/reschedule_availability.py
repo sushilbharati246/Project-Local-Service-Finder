@@ -1,4 +1,4 @@
-"""US 5.3 Part 4 — provider-published appointment starts for rescheduling only."""
+"""US 5.3 Parts 4–5 — provider-published starts and conflict-checked rescheduling."""
 import re
 from datetime import datetime
 
@@ -59,8 +59,8 @@ class RescheduleAvailabilityModel(BaseModel):
     def published_for_provider(self, provider_id):
         """Read provider-declared future starts, not a free-slot or booking guarantee.
 
-        Part 5 adds booking conflict filtering; an unapproved/inactive provider
-        or a provider with no published times yields an empty list.
+        Retained as the raw published-time source. Customer rescheduling must
+        use available_for_booking or validate_slot instead.
         """
         return self.db.query(
             "SELECT s.id, s.starts_at FROM provider_reschedule_slots s "
@@ -68,6 +68,59 @@ class RescheduleAvailabilityModel(BaseModel):
             "WHERE s.provider_id=%s AND p.verification_status='approved' "
             "AND u.role='provider' AND u.status='active' AND s.starts_at>%s "
             "ORDER BY s.starts_at", (provider_id, datetime.now()))
+
+    def _available(self, booking, current_time=None, slot_id=None):
+        """One conflict predicate for the list and later selection validation.
+
+        Callers must first load the booking using its authenticated customer's
+        ID. A slot is a proposed start, not a reservation. The final write
+        (Part 7) must lock and recheck availability.
+        """
+        current_time = datetime.now() if current_time is None else current_time
+        one = slot_id is not None
+        if not ReschedulingPolicy.eligible(booking, current_time):
+            return None if one else []
+
+        current_start = CancellationPolicy.scheduled_start(booking)
+        # Both pending and confirmed bookings occupy the provider's exact
+        # appointment start. Declined and cancelled bookings do not.
+        # The baseline has no duration; no working hours are invented here.
+        sql = """SELECT s.id, s.starts_at
+            FROM provider_reschedule_slots s
+            JOIN providers p ON p.id=s.provider_id
+            JOIN users u ON u.id=p.user_id
+            WHERE s.provider_id=%s
+              AND p.verification_status='approved'
+              AND u.role='provider' AND u.status='active'
+              AND s.starts_at>%s AND s.starts_at<>%s
+              AND SECOND(s.starts_at)=0
+              AND NOT EXISTS (
+                  SELECT 1 FROM bookings occupied
+                  WHERE occupied.provider_id=s.provider_id
+                    AND occupied.status IN ('pending','confirmed')
+                    AND occupied.service_date=DATE(s.starts_at)
+                    AND occupied.service_time=TIME(s.starts_at)
+              )"""
+        args = (booking['provider_id'], current_time, current_start)
+        if one:
+            sql += " AND s.id=%s"
+            args += (slot_id,)
+        sql += " ORDER BY s.starts_at"
+        return self.db.query(sql, args, one=one)
+
+    def available_for_booking(self, booking, current_time=None):
+        """Return only future, different, unoccupied starts for this provider."""
+        return self._available(booking, current_time)
+
+    def validate_slot(self, booking, slot_id, current_time=None):
+        """Return one still-available, owned-provider slot or None; never write.
+
+        Used by the selection/confirmation workflow in the next increments.
+        IDs cannot bypass any of the list's eligibility or conflict rules.
+        """
+        if type(slot_id) is not int or not 1 <= slot_id <= 2147483647:
+            return None
+        return self._available(booking, current_time, slot_id)
 
     def add(self, user_id, date_value, time_value):
         try:

@@ -176,20 +176,20 @@ class AvailabilityRouteTests(unittest.TestCase):
         self.login('user', 2)
         b = booking_record('confirmed')
         with patch.object(BookingModel, 'get_for_customer', return_value=b) as query, \
-             patch.object(RescheduleAvailabilityModel, 'published_for_provider', return_value=self.slots) as published:
+             patch.object(RescheduleAvailabilityModel, 'available_for_booking', return_value=self.slots) as available:
             result = self.client.get('/my-bookings/11/reschedule-times?provider_id=999')
             self.assertEqual(result.status_code, 200)
-            self.assertIn(b'Provider-published times', result.data)
-            self.assertIn(b'not confirmed free slots', result.data)
+            self.assertIn(b'Available rescheduling times', result.data)
+            self.assertIn(b'Availability may change.', result.data)
             self.assertIn(b'data-slot-id="22"', result.data)
             self.assertNotIn(b'<form', result.data)
             query.assert_called_once_with(11, 2)
-            published.assert_called_once_with(b['provider_id'])
+            available.assert_called_once_with(b)
 
     def test_customer_other_booking_ineligible_and_role(self):
         self.login('user', 99)
         with patch.object(BookingModel, 'get_for_customer', return_value=None) as query, \
-             patch.object(RescheduleAvailabilityModel, 'published_for_provider') as published:
+             patch.object(RescheduleAvailabilityModel, 'available_for_booking') as available:
             self.assertEqual(self.client.get('/my-bookings/11/reschedule-times').status_code, 404)
             query.assert_called_once_with(11, 99)
             query.return_value = booking_record('cancelled')
@@ -198,7 +198,7 @@ class AvailabilityRouteTests(unittest.TestCase):
             self.assertEqual(self.client.get('/my-bookings/11/reschedule-times').status_code, 403)
             self.login('provider')
             self.assertEqual(self.client.get('/my-bookings/11/reschedule-times').status_code, 302)
-            published.assert_not_called()
+            available.assert_not_called()
 
     def test_management_link_only_for_future_eligible_booking(self):
         self.login('user', 2)
@@ -213,10 +213,10 @@ class AvailabilityRouteTests(unittest.TestCase):
         self.login('user', 2)
         self.client.set_cookie('lsf_language', 'ne')
         with patch.object(BookingModel, 'get_for_customer', return_value=booking_record()), \
-             patch.object(RescheduleAvailabilityModel, 'published_for_provider', return_value=[]):
+             patch.object(RescheduleAvailabilityModel, 'available_for_booking', return_value=[]):
             page = self.client.get('/my-bookings/11/reschedule-times')
-        self.assertIn('सेवा प्रदायकले उपलब्ध गराएका समयहरू', page.get_data(as_text=True))
-        self.assertIn('नयाँ समय उपलब्ध गराइएको छैन', page.get_data(as_text=True))
+        self.assertIn('बुकिङको समय बदल्न उपलब्ध समयहरू', page.get_data(as_text=True))
+        self.assertIn('बुकिङको समय बदल्न कुनै समय उपलब्ध छैन', page.get_data(as_text=True))
 
 
 if __name__ == '__main__':

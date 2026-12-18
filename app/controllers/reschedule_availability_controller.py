@@ -1,4 +1,4 @@
-"""US 5.3 Part 4 — publish and review reschedule-specific time slots."""
+"""US 5.3 Parts 4–5 — publish times and review conflict-checked availability."""
 from datetime import datetime
 
 from flask import abort, flash, redirect, render_template, request, session, url_for
@@ -53,6 +53,7 @@ class RescheduleAvailabilityController:
             abort(404)
         if not ReschedulingPolicy.eligible(booking):
             abort(403, 'Only future pending or confirmed bookings can be rescheduled.')
-        # Preview only. No customer-supplied provider ID, no slot selection, no write.
-        slots = self.availability.published_for_provider(booking['provider_id'])
+        # Read-only, conflict-checked times for the authenticated customer's booking.
+        # There is no customer-supplied provider ID and no booking mutation.
+        slots = self.availability.available_for_booking(booking)
         return render_template('booking/reschedule_times.html', b=booking, slots=slots)

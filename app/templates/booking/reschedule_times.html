@@ -9,12 +9,12 @@
   <p><strong>{{ tr('Current appointment') }}:</strong> {{ b.service_date }} {{ b.service_time }}</p>
 </div>
 <div class="card">
-  <h3>{{ tr('Provider-published times') }}</h3>
-  <p class="muted">{{ tr('These are published times, not confirmed free slots. Booking conflicts will be checked before rescheduling becomes available.') }}</p>
+  <h3>{{ tr('Available rescheduling times') }}</h3>
+  <p class="muted">{{ tr('Only future published times without a pending or confirmed booking are shown. Availability may change.') }}</p>
   {% for slot in slots %}
     <div class="note" data-slot-id="{{ slot.id }}"><time datetime="{{ slot.starts_at.isoformat(timespec='minutes') }}">{{ slot.starts_at.strftime('%Y-%m-%d %H:%M') }}</time></div>
   {% else %}
-    <p>{{ tr('No future rescheduling times have been published.') }}</p>
+    <p>{{ tr('No available rescheduling times. Please check again later.') }}</p>
   {% endfor %}
   <p class="muted">{{ tr('Your booking remains unchanged.') }}</p>
 </div>

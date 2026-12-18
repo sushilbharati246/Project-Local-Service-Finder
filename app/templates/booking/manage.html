@@ -61,7 +61,7 @@
 {% if reschedule_eligible %}
 <div class="card">
   <h3>{{ tr('Reschedule booking') }}</h3>
-  <p>{{ tr('Review the times published by your service provider.') }}</p>
+  <p>{{ tr('Review available times for your service provider.') }}</p>
   <a class="btn" href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Review rescheduling times') }}</a>
 </div>
 {% endif %}

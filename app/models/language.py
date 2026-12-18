@@ -113,6 +113,11 @@ class LanguageCatalog:
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
         # US 5.3 Part 1 — booking management.
+        # US 5.3 Part 5 — conflict-checked availability.
+        'Available rescheduling times': 'बुकिङको समय बदल्न उपलब्ध समयहरू',
+        'Only future published times without a pending or confirmed booking are shown. Availability may change.': 'प्रतीक्षामा रहेको वा पुष्टि भएको बुकिङ नभएका भविष्यका प्रकाशित समयहरू मात्र देखाइन्छन्। उपलब्धता बदलिन सक्छ।',
+        'No available rescheduling times. Please check again later.': 'बुकिङको समय बदल्न कुनै समय उपलब्ध छैन। कृपया पछि फेरि हेर्नुहोस्।',
+        'Review available times for your service provider.': 'तपाईंका सेवा प्रदायकका उपलब्ध समयहरू हेर्नुहोस्।',
         # US 5.3 Part 4 — provider-published rescheduling times.
         'Rescheduling times': 'बुकिङको नयाँ समय',
         'Publish a rescheduling time': 'बुकिङको नयाँ समय उपलब्ध गराउनुहोस्',
