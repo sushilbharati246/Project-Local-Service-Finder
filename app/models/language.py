@@ -113,6 +113,16 @@ class LanguageCatalog:
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
         # US 5.3 Part 1 — booking management.
+        # US 5.3 Part 6 — select and preview a new appointment.
+        'Choose one available time.': 'उपलब्ध समयमध्ये एउटा छान्नुहोस्।',
+        'That time is no longer available. Choose another time.': 'यो समय अब उपलब्ध छैन। अर्को समय छान्नुहोस्।',
+        'Preview new time': 'नयाँ समय हेर्नुहोस्',
+        'Proposed appointment': 'प्रस्तावित समय',
+        'Compare appointment times': 'हालको र प्रस्तावित समय तुलना गर्नुहोस्',
+        'Choose another time': 'अर्को समय छान्नुहोस्',
+        'Keep current appointment': 'हालकै समय कायम राख्नुहोस्',
+        'Your current booking stays the same. The proposed time has not been reserved.': 'तपाईंको हालको बुकिङ यथावत् छ। प्रस्तावित समय आरक्षित गरिएको छैन।',
+        'Check availability again': 'उपलब्धता फेरि जाँच्नुहोस्',
         # US 5.3 Part 5 — conflict-checked availability.
         'Available rescheduling times': 'बुकिङको समय बदल्न उपलब्ध समयहरू',
         'Only future published times without a pending or confirmed booking are shown. Availability may change.': 'प्रतीक्षामा रहेको वा पुष्टि भएको बुकिङ नभएका भविष्यका प्रकाशित समयहरू मात्र देखाइन्छन्। उपलब्धता बदलिन सक्छ।',

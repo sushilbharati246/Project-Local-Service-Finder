@@ -182,7 +182,8 @@ class AvailabilityRouteTests(unittest.TestCase):
             self.assertIn(b'Available rescheduling times', result.data)
             self.assertIn(b'Availability may change.', result.data)
             self.assertIn(b'data-slot-id="22"', result.data)
-            self.assertNotIn(b'<form', result.data)
+            self.assertIn(b'action="/my-bookings/11/reschedule-preview"', result.data)
+            self.assertIn(b'name="slot_id"', result.data)
             query.assert_called_once_with(11, 2)
             available.assert_called_once_with(b)
 
