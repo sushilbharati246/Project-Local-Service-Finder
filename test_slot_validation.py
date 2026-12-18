@@ -130,7 +130,8 @@ class SlotValidationRouteTests(unittest.TestCase):
         self.assertIn(b'Available rescheduling times',page.data)
         self.assertIn(b'data-slot-id="44"',page.data)
         self.assertNotIn(b'data-slot-id="999"',page.data)
-        self.assertNotIn(b'<form',page.data)
+        self.assertIn(b'action="/my-bookings/11/reschedule-preview"', page.data)
+        self.assertIn(b'name="slot_id"', page.data)
         owned.assert_called_once_with(11,2)
         available.assert_called_once_with(self.record)
         raw.assert_not_called()
@@ -142,7 +143,7 @@ class SlotValidationRouteTests(unittest.TestCase):
         self.assertIn(b'No available rescheduling times. Please check again later.',page.data)
         self.assertNotIn(b'data-slot-id=',page.data)
 
-    def test_read_only_no_post_for_selection_yet(self):
+    def test_list_endpoint_remains_get_only(self):
         with patch.object(RescheduleAvailabilityModel,'validate_slot') as validate:
             self.assertEqual(self.client.post('/my-bookings/11/reschedule-times',
                 data={'slot_id':44,'csrf':'test-token'}).status_code,405)

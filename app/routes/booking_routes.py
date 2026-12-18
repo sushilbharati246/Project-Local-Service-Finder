@@ -37,3 +37,8 @@ booking_bp.add_url_rule('/provider/reschedule-slots/<int:slot_id>/remove', endpo
                         view_func=login_required('provider')(availability.remove_slot), methods=['POST'])
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-times', endpoint='reschedule_times',
                         view_func=login_required('user')(availability.customer_times), methods=['GET'])
+
+# US 5.3 Part 6 — customer selection preview. No booking writes.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-preview',
+                        endpoint='reschedule_preview',
+                        view_func=login_required('user')(availability.preview), methods=['POST'])

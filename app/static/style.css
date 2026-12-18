@@ -51,3 +51,32 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 
 /* US 5.3 Part 3 — distinguish customer cancellations from provider declines. */
 .cancelled{background:#e4ebe6;color:#46534a}
+
+/* US 5.3 Part 6 — appointment choice and comparison. */
+.reschedule-panel { max-width: 800px; margin: 0 auto; }
+.reschedule-panel h2 { font-size: 19px; margin: 0; }
+.reschedule-panel .time-choices { border: 0; padding: 0; margin: 18px 0; min-width: 0; }
+.reschedule-panel legend { font-weight: 600; padding: 0 0 10px; }
+.reschedule-panel .time-grid {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.reschedule-panel .time-choice {
+  display: flex; gap: 12px; align-items: center; padding: 12px;
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.reschedule-panel .time-choice input[type="radio"] {
+  flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--green);
+}
+.reschedule-panel .time-choice:hover { border-color: var(--green); }
+.reschedule-panel .time-choice:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.reschedule-panel .time-choice:has(input:checked) {
+  color: var(--dark); border-color: var(--green); background: #eaf7ee;
+}
+.reschedule-panel time { font-variant-numeric: tabular-nums; }
+.reschedule-panel .time-choice strong { display: block; font-size: 19px; }
+.reschedule-panel .time-summary { padding: 16px; background: #f4f6f5; border: 1px solid var(--line); border-radius: 8px; }
+.reschedule-panel .time-summary.proposed { background: #eaf7ee; border-color: var(--green); }
+.reschedule-panel .time-summary h3 { font-size: 15px; margin: 0 0 8px; }
+.reschedule-panel .time-summary strong { display: block; font-size: 26px; margin-top: 2px; }
+.reschedule-panel .actions .btn { padding: 11px 18px; min-height: 44px; }
