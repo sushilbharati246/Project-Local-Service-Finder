@@ -51,6 +51,12 @@ document.addEventListener('DOMContentLoaded', () => {
         data.bookings.forEach(b => {
           const card = known.get(b.id);
           if (!card) return;
+          // Server eligibility includes appointment time as well as status.
+          if (typeof b.can_change === 'boolean') {
+            card.querySelectorAll('[data-change-action]').forEach(action => {
+              action.hidden = !b.can_change;
+            });
+          }
           const badge = card.querySelector('[data-booking-status]');
           if (card.dataset.status !== b.status) {
             card.dataset.status = b.status;

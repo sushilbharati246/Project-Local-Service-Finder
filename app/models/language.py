@@ -113,6 +113,11 @@ class LanguageCatalog:
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
         # US 5.3 — booking management.
+        # US 5.3 Part 8
+        'Cancel booking': 'बुकिङ रद्द गर्नुहोस्',
+        'Review the appointment and cancellation reason again.': 'कृपया सेवाको समय र रद्द गर्ने कारण फेरि जाँच्नुहोस्।',
+        'This appointment changed. Review it before cancelling.': 'यो बुकिङ परिवर्तन भएको छ। रद्द गर्नुअघि फेरि जाँच्नुहोस्।',
+        'Changes are only available for future pending or confirmed bookings.': 'आगामी सेवाका लागि प्रतीक्षामा रहेका वा पुष्टि भएका बुकिङ मात्र परिवर्तन गर्न सकिन्छ।',
         # US 5.3 Part 7
         'Confirm reschedule': 'समय परिवर्तन पुष्टि गर्नुहोस्',
         'Confirm to save the new time and notify your provider.': 'नयाँ समय सुरक्षित गर्न र सेवा प्रदायकलाई सूचना पठाउन पुष्टि गर्नुहोस्।',

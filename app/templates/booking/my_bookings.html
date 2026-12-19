@@ -9,7 +9,11 @@
 {% include 'booking/_details.html' %}
 <p data-decline-line {% if b.status != 'declined' %}hidden{% endif %}><strong>{{ tr('Decline reason:') }}</strong> <span data-decline-reason>{{ b.decline_reason or '' }}</span></p>
 <div class="actions">
-  <a class="btn" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Manage booking') }}</a>
+  <a class="btn grey" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Manage booking') }}</a>
+  <a class="btn" data-change-action {% if not b.can_change %}hidden{% endif %}
+     href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Reschedule booking') }}</a>
+  <a class="btn red" data-change-action {% if not b.can_change %}hidden{% endif %}
+     href="{{ url_for('booking.manage', booking_id=b.id) }}#cancel-booking">{{ tr('Cancel booking') }}</a>
 </div>
 </div>{% else %}<div class="card"><p>{{ tr('You have no bookings yet.') }}</p><a class="btn" href="{{ url_for('profile.provider_list') }}">{{ tr('Find providers') }}</a></div>{% endfor %}
 </div>

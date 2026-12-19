@@ -5,7 +5,7 @@ required by these tests; the manual MySQL walkthrough is in US53_PART3.md.
 """
 import unittest
 from datetime import date, datetime, timedelta
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 
 from app.models.base_model import Database
 from app.models.booking import BookingModel
@@ -138,6 +138,16 @@ class CancellationRouteTests(unittest.TestCase):
             session.clear()
             session.update(user_id=uid, role=role, csrf='test-token')
 
+    def review(self, reason='Changed plans'):
+        with patch.object(BookingModel, 'get_for_customer', return_value=booking_record()):
+            result = self.client.post('/my-bookings/11/cancellation-preview',
+                                      data={'csrf': 'test-token', 'reason': reason})
+        self.assertEqual(result.status_code, 200)
+        with self.client.session_transaction() as session:
+            token = session['cancellation_preview']['nonce']
+        self.assertIn(token.encode(), result.data)
+        return token
+
     def post(self, **changes):
         data = {'csrf': 'test-token', 'confirm': 'yes', 'reason': 'Changed plans',
                 'customer_id': 999, 'provider_user_id': 999}
@@ -146,16 +156,32 @@ class CancellationRouteTests(unittest.TestCase):
 
     def test_confirmation_uses_authenticated_customer(self):
         self.login()
-        result = self.post()
+        result = self.post(cancellation_token=self.review())
         self.assertEqual(result.status_code, 303)
         self.assertTrue(result.location.endswith('/my-bookings/11'))
-        self.cancel.assert_called_once_with(11, 2, 'Changed plans')
+        self.cancel.assert_called_once_with(11, 2, 'Changed plans', reviewed=ANY)
         with patch.object(BookingModel, 'get_for_customer', return_value=booking_record('cancelled')):
             page = self.client.get(result.location)
         self.assertIn(b'Booking cancelled. The provider has been notified.', page.data)
         self.assertIn(b'Changed plans', page.data)
         self.assertIn(b'Cancelled at', page.data)
         self.assertNotIn(b'name="confirm"', page.data)
+
+    def test_unreviewed_replaced_and_tampered_requests_do_not_cancel(self):
+        self.login()
+        self.assertEqual(self.post().status_code, 303)
+        first = self.review()
+        second = self.review()
+        self.post(cancellation_token=first)
+        self.post(cancellation_token=second, reason='Different reason')
+        self.post(cancellation_token=[second, first])
+        self.post(cancellation_token=second, reason=['Changed plans', 'Other'])
+        self.cancel.assert_not_called()
+        self.post(cancellation_token=second)
+        self.post(cancellation_token=second)
+        self.cancel.assert_called_once()
+        reviewed = self.cancel.call_args.kwargs['reviewed']
+        self.assertEqual((reviewed['customer_id'], reviewed['booking_id']), (2, 11))
 
     def test_get_never_cancels_and_confirmation_required(self):
         self.login()
@@ -177,13 +203,13 @@ class CancellationRouteTests(unittest.TestCase):
     def test_missing_booking_returns_404(self):
         self.login(uid=99)
         self.cancel.return_value = ('missing', None)
-        self.assertEqual(self.post().status_code, 404)
-        self.cancel.assert_called_once_with(11, 99, 'Changed plans')
+        self.assertEqual(self.post(cancellation_token=self.review()).status_code, 404)
+        self.cancel.assert_called_once_with(11, 99, 'Changed plans', reviewed=ANY)
 
     def test_invalid_policy_result_redirects_with_error(self):
         self.login()
         self.cancel.return_value = ('invalid', 'This booking has already been cancelled.')
-        result = self.post()
+        result = self.post(cancellation_token=self.review())
         self.assertEqual(result.status_code, 303)
         with patch.object(BookingModel, 'get_for_customer', return_value=booking_record('cancelled')):
             page = self.client.get(result.location)

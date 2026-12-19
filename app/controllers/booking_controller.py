@@ -5,6 +5,7 @@ from flask import abort, flash, jsonify, redirect, render_template, request, sen
 from werkzeug.utils import secure_filename
 from app.controllers.admin_controller import check_csrf
 from app.models.booking import BookingModel
+from app.models.reschedule_availability import ReschedulingPolicy
 from app.models.provider import ProfileModel, NotificationModel
 
 
@@ -77,11 +78,15 @@ class BookingController:
         return redirect(url_for('booking.incoming'))
 
     def my_bookings(self, user):
-        return render_template('booking/my_bookings.html', items=self.bookingmodel.for_customer(user['id']))
+        items = self.bookingmodel.for_customer(user['id'])
+        for item in items:
+            item['can_change'] = ReschedulingPolicy.eligible(item)
+        return render_template('booking/my_bookings.html', items=items)
 
     def updates(self, user):
         items = self.bookingmodel.customer_updates(user['id']) if user['role'] == 'user' else self.bookingmodel.provider_updates(user['id']) if user['role'] == 'provider' else []
         response = jsonify(bookings=[{'id': b['id'], 'status': b['status'], 'reason': b['decline_reason'],
+                                      'can_change': user['role'] == 'user' and ReschedulingPolicy.eligible(b),
                                       'service_date': str(b['service_date']) if b.get('service_date') else None,
                                       'service_time': str(b['service_time']) if b.get('service_time') is not None else None,
                                       'cancellation_reason': b.get('cancellation_reason'),

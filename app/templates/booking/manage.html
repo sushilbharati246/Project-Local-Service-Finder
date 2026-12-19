@@ -20,10 +20,10 @@
     <p><span class="badge approved">{{ tr('Eligible booking status') }}</span></p>
     <p>{{ tr('Pending and confirmed bookings are eligible for change requests, subject to booking rules.') }}</p>
   {% else %}
-    <p>{{ tr('This booking status is not eligible for changes.') }}</p>
+    <p>{{ tr('Changes are only available for future pending or confirmed bookings.') }}</p>
   {% endif %}
 </div>
-<div class="card" data-cancellation-eligibility="{{ 'ineligible' if cancellation_error else 'eligible' }}">
+<div class="card" id="cancel-booking" data-cancellation-eligibility="{{ 'ineligible' if cancellation_error else 'eligible' }}">
   <h3>{{ tr('Cancellation policy') }}</h3>
   <ul>
     <li>{{ tr('Only pending or confirmed bookings can be cancelled.') }}</li>
@@ -51,6 +51,7 @@
     <p class="muted">{{ tr('Preview only. Your booking remains unchanged.') }}</p>
     <form class="decline-form" method="post" action="{{ url_for('booking.cancel', booking_id=b.id) }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="cancellation_token" value="{{ cancellation_token }}">
       <input type="hidden" name="reason" value="{{ reason }}">
       <p>{{ tr('Confirm cancellation to update the booking and notify the provider.') }}</p>
       <button class="btn red" type="submit" name="confirm" value="yes">{{ tr('Confirm cancellation') }}</button>

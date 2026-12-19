@@ -97,7 +97,7 @@ class BookingModel(BaseModel):
             NotificationModel().add(item['customer_id'], 'Booking status updated', message)
             return 'updated'
 
-    def cancel(self, booking_id, customer_id, reason):
+    def cancel(self, booking_id, customer_id, reason, *, reviewed=None):
         """Re-check policy under a row lock; save cancellation and notification atomically."""
         # Local import avoids a circular import: the policy uses status eligibility above.
         from .cancellation_policy import CancellationPolicy
@@ -105,7 +105,7 @@ class BookingModel(BaseModel):
         db = self.db
         with db.transaction():
             item = db.query("""SELECT b.id, b.status, b.reference, b.service_date,
-                b.service_time, p.user_id AS provider_user_id FROM bookings b
+                b.service_time, b.provider_id, p.user_id AS provider_user_id FROM bookings b
                 JOIN providers p ON p.id=b.provider_id
                 WHERE b.id=%s AND b.customer_id=%s FOR UPDATE""",
                 (booking_id, customer_id), one=True)
@@ -117,6 +117,15 @@ class BookingModel(BaseModel):
             normalized_reason, error = CancellationPolicy().validate(item, reason, current_time)
             if error:
                 return 'invalid', error
+
+            # Compare under the same lock as the write. A preview can become
+            # stale if another browser reschedules or a provider responds.
+            if reviewed is not None and (
+                    reviewed['booking_id'] != booking_id or reviewed['customer_id'] != customer_id
+                    or reviewed['provider_id'] != item['provider_id']
+                    or reviewed['status'] != item['status']
+                    or reviewed['current'] != CancellationPolicy.scheduled_start(item).isoformat()):
+                return 'invalid', 'This appointment changed. Review it before cancelling.'
 
             db.execute("""UPDATE bookings SET status=%s, cancellation_reason=%s, cancelled_at=%s
                 WHERE id=%s AND customer_id=%s""",

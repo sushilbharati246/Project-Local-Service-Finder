@@ -1,4 +1,8 @@
-"""US 5.3 Parts 1–3 — customer booking review, preview and cancellation."""
+"""US 5.3 — review and confirm cancellation of the appointment shown."""
+import secrets
+from hashlib import sha256
+
+import pymysql
 from flask import abort, flash, redirect, render_template, request, session, url_for
 from app.controllers.admin_controller import check_csrf
 from app.models.booking import BookingModel
@@ -18,14 +22,16 @@ class BookingManagementController:
             abort(404)
         return booking
 
-    def _render(self, booking, preview=False, reason='', error=None):
+    def _render(self, booking, token=None, reason='', error=None):
+        eligible = ReschedulingPolicy.eligible(booking)
         return render_template(
             'booking/manage.html',
             b=booking,
-            status_eligible=self.bookingmodel.has_manageable_status(booking['status']),
-            reschedule_eligible=ReschedulingPolicy.eligible(booking),
+            status_eligible=eligible,
+            reschedule_eligible=eligible,
             cancellation_error=self.policy.eligibility_error(booking),
-            preview=preview,
+            preview=bool(token),
+            cancellation_token=token,
             reason=reason,
             preview_error=error,
             reason_limit=self.policy.MAX_REASON_LENGTH,
@@ -43,23 +49,56 @@ class BookingManagementController:
             abort(400, 'Invalid form token. Please go back and try again.')
         check_csrf()
 
+    @staticmethod
+    def _reason_digest(reason):
+        # Browsers normalize form line endings. Keep the reason out of the session.
+        normalized = reason.replace('\r\n', '\n').replace('\r', '\n')
+        return sha256(normalized.encode('utf-8')).hexdigest()
+
     def cancellation_preview(self, user, booking_id):
         self._check_form_token()
         booking = self._owned_booking(user, booking_id)
         reason, error = self.policy.validate(booking, request.form.get('reason', ''))
-        # The preview is still read-only. A separate POST confirms cancellation.
-        return self._render(booking, preview=error is None, reason=reason, error=error), (400 if error else 200)
+        if error:
+            return self._render(booking, reason=reason, error=error), 400
 
+        nonce = secrets.token_urlsafe(24)
+        session['cancellation_preview'] = {
+            'nonce': nonce, 'customer_id': user['id'], 'booking_id': booking_id,
+            'provider_id': booking['provider_id'], 'status': booking['status'],
+            'current': self.policy.scheduled_start(booking).isoformat(),
+            'reason_digest': self._reason_digest(reason),
+        }
+        return self._render(booking, token=nonce, reason=reason), 200
 
     def cancel(self, user, booking_id):
         self._check_form_token()
-        if request.form.get('confirm') != 'yes':
+        if request.form.getlist('confirm') != ['yes']:
             abort(400, 'Please confirm the cancellation.')
-        result, error = self.bookingmodel.cancel(booking_id, user['id'], request.form.get('reason', ''))
+        destination = url_for('booking.manage', booking_id=booking_id)
+        preview = session.get('cancellation_preview')
+        tokens = request.form.getlist('cancellation_token')
+        reasons = request.form.getlist('reason')
+        if (not preview or preview['customer_id'] != user['id']
+                or preview['booking_id'] != booking_id or len(tokens) != 1
+                or not tokens[0].isascii()
+                or not secrets.compare_digest(tokens[0], preview['nonce'])
+                or len(reasons) != 1
+                or self._reason_digest(reasons[0]) != preview['reason_digest']):
+            flash('Review the appointment and cancellation reason again.', 'error')
+            return redirect(destination, code=303)
+
+        session.pop('cancellation_preview')
+        try:
+            result, error = self.bookingmodel.cancel(
+                booking_id, user['id'], reasons[0], reviewed=preview)
+        except pymysql.err.MySQLError:
+            flash('Could not verify the change. Check My Bookings before trying again.', 'error')
+            return redirect(url_for('booking.my_bookings'), code=303)
         if result == 'missing':
             abort(404)
         if result == 'cancelled':
             flash('Booking cancelled. The provider has been notified.', 'success')
         else:
             flash(error, 'error')
-        return redirect(url_for('booking.manage', booking_id=booking_id), code=303)
+        return redirect(destination, code=303)
