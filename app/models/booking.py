@@ -2,6 +2,7 @@
 from datetime import datetime
 from uuid import uuid4
 from .base_model import BaseModel
+from .booking_inbox import BookingInbox
 from .provider import NotificationModel
 from .user import now
 
@@ -82,7 +83,8 @@ class BookingModel(BaseModel):
             raise ValueError('Invalid booking decision')
         # Lock a single owned request: a second click cannot overwrite a decision.
         with self.db.transaction():
-            item = self.db.query("""SELECT b.status,b.customer_id,b.reference FROM bookings b
+            item = self.db.query("""SELECT b.status, b.customer_id, b.reference,
+                b.service_name, b.service_date, b.service_time FROM bookings b
                 JOIN providers p ON p.id=b.provider_id WHERE b.id=%s AND p.user_id=%s
                 FOR UPDATE""", (booking_id, provider_user_id), one=True)
             if not item:
@@ -92,9 +94,12 @@ class BookingModel(BaseModel):
             reason = reason if decision == 'declined' else None
             self.db.execute("UPDATE bookings SET status=%s, decline_reason=%s, decided_at=%s WHERE id=%s",
                             (decision, reason, now(), booking_id))
-            # Keep within the existing notification message column; full reason is in booking.
-            message = f'{item["reference"]}: Your request was {decision}. See My Bookings for details.'
-            NotificationModel().add(item['customer_id'], 'Booking status updated', message)
+            # Emit exactly one customer alert in the decision transaction.
+            if decision == 'confirmed':
+                BookingInbox().notify_accepted(item)
+            else:
+                message = f'{item["reference"]}: Your request was declined. See My Bookings for details.'
+                NotificationModel().add(item['customer_id'], 'Booking status updated', message)
             return 'updated'
 
     def cancel(self, booking_id, customer_id, reason, *, reviewed=None):

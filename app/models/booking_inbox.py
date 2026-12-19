@@ -1,4 +1,4 @@
-"""US 8.1 Part 1. Resolve existing notifications to bookings owned by this account."""
+"""US 8.1 Parts 1–2. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -8,10 +8,22 @@ class BookingInbox(NotificationModel):
     # Existing event messages begin with a unique booking reference and a colon.
     # Translate the display text only after looking up the original reference.
     _REFERENCE = re.compile(r'^(LSF-[A-Za-z0-9-]{1,20}):')
+    ACCEPTED = 'Booking accepted'
     _EVENTS = {
-        'user': {'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
+        'user': {ACCEPTED, 'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
         'provider': {'New service request', 'Booking rescheduled', 'Booking cancelled'},
     }
+
+    def notify_accepted(self, booking):
+        """Use the service and time captured under the booking decision lock."""
+        # The shared time normalizer handles PyMySQL timedelta and TIME strings.
+        # Import locally because the policy itself uses BookingModel.
+        from .cancellation_policy import CancellationPolicy
+
+        start = CancellationPolicy.scheduled_start(booking)
+        message = (f'{booking["reference"]}: Confirmed for {start:%Y-%m-%d} '
+                   f'at {start:%H:%M}. Service: {booking["service_name"]}')
+        self.add(booking['customer_id'], self.ACCEPTED, message)
 
     @classmethod
     def reference_for(cls, role, item):
