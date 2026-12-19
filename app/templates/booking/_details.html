@@ -1,8 +1,8 @@
 <dl class="booking-details">
 <dt>{{ tr('Service') }}</dt><dd>{{ b.service_name }}</dd>
 <dt>{{ tr('Price') }}</dt><dd>{{ tr('Rs.') }} {{ b.price }}</dd>
-<dt>{{ tr('Date') }}</dt><dd>{{ b.service_date }}</dd>
-<dt>{{ tr('Time') }}</dt><dd>{{ b.service_time }}</dd>
+<dt>{{ tr('Date') }}</dt><dd data-service-date>{{ b.service_date }}</dd>
+<dt>{{ tr('Time') }}</dt><dd data-service-time>{{ b.service_time }}</dd>
 <dt>{{ tr('Address') }}</dt><dd>{{ b.address }}</dd>
 <dt>{{ tr('Notes') }}</dt><dd>{{ b.notes or tr('None') }}</dd>
 {% if b.photo_name %}<dt>{{ tr('Photo') }}</dt><dd><a href="{{ url_for('booking.photo', booking_id=b.id) }}">{{ b.photo_name }}</a></dd>{% endif %}

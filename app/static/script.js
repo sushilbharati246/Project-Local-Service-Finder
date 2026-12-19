@@ -34,6 +34,16 @@ document.addEventListener('DOMContentLoaded', () => {
       count.textContent = data.unread;
       count.hidden = !data.unread;
       if (!list) return;
+      // Rescheduling can change the appointment without changing the status.
+      // Refresh dates in place so a provider's unfinished decline form survives.
+      data.bookings.forEach(b => {
+        const card = known.get(b.id);
+        if (!card) return;
+        const day = card.querySelector('[data-service-date]');
+        const clock = card.querySelector('[data-service-time]');
+        if (day && b.service_date) day.textContent = b.service_date;
+        if (clock && b.service_time) clock.textContent = b.service_time;
+      });
       if (list.dataset.bookingList === 'provider') {
         const changed = data.bookings.length !== known.size || data.bookings.some(b => !known.has(b.id) || known.get(b.id).dataset.status !== b.status);
         document.querySelector('#new-requests').hidden = !changed;

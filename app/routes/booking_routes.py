@@ -42,3 +42,8 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-times', endpoi
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-preview',
                         endpoint='reschedule_preview',
                         view_func=login_required('user')(availability.preview), methods=['POST'])
+
+# US 5.3 Part 7 — apply only the reviewed change on explicit confirmation.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule',
+                        endpoint='reschedule',
+                        view_func=login_required('user')(availability.confirm), methods=['POST'])

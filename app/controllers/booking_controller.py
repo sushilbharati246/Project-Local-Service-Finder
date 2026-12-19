@@ -51,7 +51,7 @@ class BookingController:
                 if booking_id:
                     flash('Request sent to the provider. Your booking is pending.', 'success')
                     return redirect(url_for('booking.my_bookings'))
-                error = 'This provider or service is no longer available.'
+                error = 'This provider, service or time is unavailable. Please check your selection.'
             flash(error, 'error')
         return render_template('booking/book.html', p=provider, services=services,
                                today=datetime.now().date().isoformat())
@@ -82,6 +82,8 @@ class BookingController:
     def updates(self, user):
         items = self.bookingmodel.customer_updates(user['id']) if user['role'] == 'user' else self.bookingmodel.provider_updates(user['id']) if user['role'] == 'provider' else []
         response = jsonify(bookings=[{'id': b['id'], 'status': b['status'], 'reason': b['decline_reason'],
+                                      'service_date': str(b['service_date']) if b.get('service_date') else None,
+                                      'service_time': str(b['service_time']) if b.get('service_time') is not None else None,
                                       'cancellation_reason': b.get('cancellation_reason'),
                                       'cancelled_at': str(b['cancelled_at']) if b.get('cancelled_at') else None}
                                      for b in items],

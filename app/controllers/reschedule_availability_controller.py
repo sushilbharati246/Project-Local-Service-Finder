@@ -1,9 +1,13 @@
-"""US 5.3 Parts 4–6 — publish, check and preview rescheduling times."""
+"""US 5.3 Parts 4–7 — publish, preview and confirm rescheduling times."""
 from datetime import datetime
+import secrets
+
+import pymysql
 
 from flask import abort, flash, redirect, render_template, request, session, url_for
 from app.controllers.admin_controller import check_csrf
 from app.models.booking import BookingModel
+from app.models.rescheduling import ReschedulingModel
 from app.models.cancellation_policy import CancellationPolicy
 from app.models.reschedule_availability import ReschedulingPolicy, RescheduleAvailabilityModel
 
@@ -81,6 +85,48 @@ class RescheduleAvailabilityController:
         if slot is None:
             return self._choices(booking, 'That time is no longer available. Choose another time.'), 409
 
+        current = CancellationPolicy.scheduled_start(booking)
+        # Only a nonce is submitted. The signed Flask session binds this preview
+        # to the customer, booking, original state and exact offer they reviewed.
+        nonce = secrets.token_urlsafe(24)
+        session['reschedule_preview'] = {
+            'nonce': nonce, 'customer_id': user['id'], 'booking_id': booking_id,
+            'status': booking['status'], 'provider_id': booking['provider_id'],
+            'current': current.isoformat(), 'slot_id': slot['id'],
+            'proposed': slot['starts_at'].isoformat(),
+        }
         return render_template('booking/reschedule_preview.html', b=booking,
-                               current_start=CancellationPolicy.scheduled_start(booking),
-                               proposed_start=slot['starts_at'])
+                               current_start=current, proposed_start=slot['starts_at'],
+                               preview_token=nonce)
+
+    def confirm(self, user, booking_id):
+        self._check_form_token()
+        if request.form.getlist('confirm') != ['yes']:
+            abort(400, 'Please confirm the new appointment time.')
+        preview = session.get('reschedule_preview')
+        tokens = request.form.getlist('preview_token')
+        destination = url_for('booking.manage', booking_id=booking_id)
+        if (not preview or preview['customer_id'] != user['id']
+                or preview['booking_id'] != booking_id or len(tokens) != 1
+                or not tokens[0].isascii()
+                or not secrets.compare_digest(tokens[0], preview['nonce'])):
+            flash('Please preview the appointment again before confirming.', 'error')
+            return redirect(destination, code=303)
+
+        session.pop('reschedule_preview')
+        try:
+            result = ReschedulingModel().confirm(booking_id, user['id'], preview)
+        except pymysql.err.MySQLError:
+            # Do not report success or automatically retry an interrupted commit.
+            flash('Could not verify the change. Check My Bookings before trying again.', 'error')
+            return redirect(url_for('booking.my_bookings'), code=303)
+        if result == 'missing':
+            abort(404)
+        if result == 'unavailable':
+            flash('That time is no longer available. Choose another time.', 'error')
+            destination = url_for('booking.reschedule_times', booking_id=booking_id)
+        elif result == 'changed':
+            flash('This booking has changed. Review it before rescheduling.', 'error')
+        elif result == 'rescheduled':
+            flash('Booking rescheduled. The provider has been notified.', 'success')
+        return redirect(destination, code=303)

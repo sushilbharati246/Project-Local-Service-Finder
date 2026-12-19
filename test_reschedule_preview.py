@@ -50,7 +50,10 @@ class ReschedulePreviewTests(unittest.TestCase):
         self.assertIn('Keep current appointment', html)
         self.assertIn('Choose another time', html)
         self.assertNotIn('1999-01-01', html)
-        self.assertNotIn('<form', html)
+        self.assertIn('action="/my-bookings/11/reschedule"', html)
+        self.assertIn('name="preview_token"', html)
+        self.assertIn('Confirm reschedule', html)
+        self.assertNotIn('name="slot_id"', html)
         self.owned.assert_called_once_with(11, 2)
         self.validate.assert_called_once_with(self.record, 44)
 

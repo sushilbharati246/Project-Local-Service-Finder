@@ -112,7 +112,18 @@ class LanguageCatalog:
         'Your requests have changed.': 'तपाईंका अनुरोधहरू परिवर्तन भएका छन्।',
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
-        # US 5.3 Part 1 — booking management.
+        # US 5.3 — booking management.
+        # US 5.3 Part 7
+        'Confirm reschedule': 'समय परिवर्तन पुष्टि गर्नुहोस्',
+        'Confirm to save the new time and notify your provider.': 'नयाँ समय सुरक्षित गर्न र सेवा प्रदायकलाई सूचना पठाउन पुष्टि गर्नुहोस्।',
+        'Please confirm the new appointment time.': 'कृपया नयाँ समय पुष्टि गर्नुहोस्।',
+        'Please preview the appointment again before confirming.': 'पुष्टि गर्नुअघि कृपया फेरि समय हेर्नुहोस्।',
+        'This booking has changed. Review it before rescheduling.': 'यो बुकिङ परिवर्तन भएको छ। समय सार्नुअघि फेरि हेर्नुहोस्।',
+        'Booking rescheduled. The provider has been notified.': 'बुकिङको समय परिवर्तन भयो। सेवा प्रदायकलाई सूचना पठाइएको छ।',
+        'Booking rescheduled': 'बुकिङको समय परिवर्तन भयो',
+        '{reference}: The customer moved the appointment from {old} to {new}.': '{reference}: ग्राहकले सेवाको समय {old} बाट {new} मा सारेका छन्।',
+        'Could not verify the change. Check My Bookings before trying again.': 'परिवर्तन पुष्टि गर्न सकिएन। फेरि प्रयास गर्नुअघि मेरा बुकिङहरू हेर्नुहोस्।',
+        'This provider, service or time is unavailable. Please check your selection.': 'यो सेवा प्रदायक, सेवा वा समय उपलब्ध छैन। कृपया आफ्नो छनोट जाँच्नुहोस्।',
         # US 5.3 Part 6 — select and preview a new appointment.
         'Choose one available time.': 'उपलब्ध समयमध्ये एउटा छान्नुहोस्।',
         'That time is no longer available. Choose another time.': 'यो समय अब उपलब्ध छैन। अर्को समय छान्नुहोस्।',

@@ -16,6 +16,14 @@ _DETAILS = """SELECT b.id, b.reference, b.customer_id, b.provider_id, b.service_
 
 
 class BookingModel(BaseModel):
+    def start_occupied(self, provider_id, day, clock):
+        """Call after locking the provider in the current transaction."""
+        return self.db.query(
+            """SELECT id FROM bookings WHERE provider_id=%s
+               AND status IN ('pending','confirmed') AND service_date=%s
+               AND service_time=%s LIMIT 1 FOR UPDATE""",
+            (provider_id, day, clock), one=True) is not None
+
     def create(self, customer_id, provider_id, service_id, date, time, address, notes,
                photo=None):
         # Lock the provider and service during creation; never trust client prices.
@@ -24,7 +32,7 @@ class BookingModel(BaseModel):
                 JOIN providers p ON p.id=s.provider_id JOIN users u ON u.id=p.user_id
                 WHERE s.id=%s AND p.id=%s AND p.verification_status='approved'
                 AND u.status='active' FOR UPDATE""", (service_id, provider_id), one=True)
-            if not service:
+            if not service or self.start_occupied(provider_id, date, time):
                 return None
             ref = 'LSF-' + uuid4().hex[:16].upper()
             name, mime, data = photo or (None, None, None)
@@ -59,13 +67,13 @@ class BookingModel(BaseModel):
 
     def customer_updates(self, customer_id):
         return self.db.query(
-            "SELECT id, status, decline_reason, cancellation_reason, cancelled_at FROM bookings "
+            "SELECT id, status, decline_reason, cancellation_reason, cancelled_at, service_date, service_time FROM bookings "
             "WHERE customer_id=%s ORDER BY id DESC",
             (customer_id,))
 
     def provider_updates(self, provider_user_id):
         return self.db.query(
-            "SELECT b.id, b.status, b.decline_reason, b.cancellation_reason, b.cancelled_at FROM bookings b "
+            "SELECT b.id, b.status, b.decline_reason, b.cancellation_reason, b.cancelled_at, b.service_date, b.service_time FROM bookings b "
             "JOIN providers p ON p.id=b.provider_id WHERE p.user_id=%s "
             "ORDER BY (b.status='pending') DESC, b.id DESC", (provider_user_id,))
 
