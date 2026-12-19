@@ -19,6 +19,8 @@ class LanguageCatalog:
         'Incoming Requests': 'आएका अनुरोधहरू',
         'My Bookings': 'मेरा बुकिङहरू',
         'Notifications': 'सूचनाहरू',
+        'Open booking details': 'बुकिङको विवरण खोल्नुहोस्',
+        'New notification': 'नयाँ सूचना',
         'Log in': 'लगइन गर्नुहोस्',
         'Log out': 'लगआउट गर्नुहोस्',
         'Log in - Local Service Finder': 'लगइन - स्थानीय सेवा खोजकर्ता',

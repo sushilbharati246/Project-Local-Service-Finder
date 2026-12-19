@@ -80,3 +80,15 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 .reschedule-panel .time-summary h3 { font-size: 15px; margin: 0 0 8px; }
 .reschedule-panel .time-summary strong { display: block; font-size: 26px; margin-top: 2px; }
 .reschedule-panel .actions .btn { padding: 11px 18px; min-height: 44px; }
+
+/* US 8.1 Part 1 — booking links and the selected incoming request. */
+.notification-list .note { padding: 16px; background: var(--card); }
+.notification-list .unread { background: #eaf7ee; }
+.notification-list .booking-alert { display: block; color: var(--text); margin: -16px; padding: 16px; }
+.notification-list .notification-message { display: block; margin: 9px 0 12px; line-height: 1.5; }
+.notification-list .open-booking { color: var(--dark); font-weight: 600; text-decoration: underline; }
+.notification-list .booking-alert:hover { background: #e2f2e7; }
+.notification-list .booking-alert:focus-visible, #provider-requests .booking-card:target {
+  outline: 3px solid var(--green); outline-offset: 2px;
+}
+#provider-requests .booking-card:target { scroll-margin-top: 20px; }

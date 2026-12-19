@@ -5,7 +5,7 @@
 <div id="new-requests" class="flash success" hidden role="status">{{ tr('Your requests have changed.') }} <a href="{{ url_for('booking.incoming') }}">{{ tr('Refresh requests') }}</a></div>
 <div id="provider-requests" data-booking-list="provider">
 {% for b in items %}
-<div class="card booking-card" data-booking-id="{{ b.id }}" data-status="{{ b.status }}">
+<div class="card booking-card" id="booking-{{ b.id }}" data-booking-id="{{ b.id }}" data-status="{{ b.status }}">
 <div class="booking-heading"><h3>{{ b.reference }}</h3><span class="badge {{ b.status }}">{{ status_label(b.status) }}</span></div>
 <div class="two"><div><h4>{{ tr('Booking details') }}</h4>{% include 'booking/_details.html' %}</div><div><h4>{{ tr('Customer') }}</h4><dl><dt>{{ tr('Name') }}</dt><dd>{{ b.customer_name }}</dd><dt>{{ tr('Email') }}</dt><dd>{{ b.customer_email }}</dd><dt>{{ tr('Phone') }}</dt><dd>{{ b.customer_phone or tr('Not shared') }}</dd></dl></div></div>
 {% if b.status == 'pending' %}

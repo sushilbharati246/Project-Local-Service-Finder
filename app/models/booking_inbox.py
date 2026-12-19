@@ -1,0 +1,52 @@
+"""US 8.1 Part 1. Resolve existing notifications to bookings owned by this account."""
+import re
+
+from .provider import NotificationModel
+
+
+class BookingInbox(NotificationModel):
+    # Existing event messages begin with a unique booking reference and a colon.
+    # Translate the display text only after looking up the original reference.
+    _REFERENCE = re.compile(r'^(LSF-[A-Za-z0-9-]{1,20}):')
+    _EVENTS = {
+        'user': {'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
+        'provider': {'New service request', 'Booking rescheduled', 'Booking cancelled'},
+    }
+
+    @classmethod
+    def reference_for(cls, role, item):
+        if item['title'] not in cls._EVENTS.get(role, ()):
+            return None
+        match = cls._REFERENCE.match(item['message'] or '')
+        return match.group(1) if match else None
+
+    def _owned_references(self, user_id, role, references):
+        if not references:
+            return {}
+        if role == 'user':
+            sql = 'SELECT b.id, b.reference FROM bookings b WHERE b.customer_id=%s'
+        elif role == 'provider':
+            sql = ('SELECT b.id, b.reference FROM bookings b '
+                   'JOIN providers p ON p.id=b.provider_id WHERE p.user_id=%s')
+        else:
+            return {}
+        # Only SQL placeholders are generated here. All values are bound separately.
+        placeholders = ','.join(['%s'] * len(references))
+        rows = self.db.query(sql + ' AND b.reference IN (' + placeholders + ')',
+                             (user_id, *references))
+        return {row['reference']: row['id'] for row in rows}
+
+    def for_account(self, user_id, role):
+        items = self.for_user(user_id)
+        keys = [self.reference_for(role, item) for item in items]
+        references = sorted({key for key in keys if key})
+        owned = self._owned_references(user_id, role, references)
+        return [dict(item, booking_id=owned.get(key)) for item, key in zip(items, keys)]
+
+    def mark_displayed_read(self, user_id, items):
+        # A new alert may arrive after SELECT. Leave it unread until it is shown.
+        ids = [item['id'] for item in items if not item['is_read']]
+        if ids:
+            placeholders = ','.join(['%s'] * len(ids))
+            self.db.execute('UPDATE notifications SET is_read=1 WHERE user_id=%s '
+                            'AND is_read=0 AND id IN (' + placeholders + ')', (user_id, *ids))
