@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–4. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–5. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -11,10 +11,11 @@ class BookingInbox(NotificationModel):
     ACCEPTED = 'Booking accepted'
     DECLINED = 'Booking declined'
     RESCHEDULED = 'Booking rescheduled'
+    CANCELLED = 'Booking cancelled'
     _MESSAGE_LIMIT = 500   # notifications.message is VARCHAR(500)
     _EVENTS = {
-        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, 'Booking cancelled'},
-        'provider': {'New service request', RESCHEDULED, 'Booking cancelled'},
+        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, CANCELLED},
+        'provider': {'New service request', RESCHEDULED, CANCELLED},
     }
 
     def notify_accepted(self, booking):
@@ -51,6 +52,25 @@ class BookingInbox(NotificationModel):
         if len(service) > room:
             service = service[:room - 1].rstrip() + '…'
         self.add(customer_id, self.RESCHEDULED, prefix + service)
+
+    def notify_cancelled(self, booking, reason):
+        """Give the customer a cancellation receipt (US 8.1 Part 5).
+
+        The provider's own notice is created separately by BookingModel.cancel
+        and is not changed here. Both alerts are written in the cancellation
+        transaction, so neither exists unless the cancellation was saved.
+        """
+        from .cancellation_policy import CancellationPolicy
+
+        start = CancellationPolicy.scheduled_start(booking)   # the appointment that was cancelled
+        reason = ' '.join((reason or '').split())
+        prefix = (f'{booking["reference"]}: You cancelled this booking. '
+                  f'Appointment was {start:%Y-%m-%d} at {start:%H:%M}. '
+                  f'Service: {booking["service_name"]}. Reason: ')
+        room = self._MESSAGE_LIMIT - len(prefix)
+        if len(reason) > room:
+            reason = reason[:room - 1].rstrip() + '…'
+        self.add(booking['customer_id'], self.CANCELLED, prefix + reason)
 
     @classmethod
     def reference_for(cls, role, item):

@@ -52,8 +52,9 @@ class CancellationTransactionTests(unittest.TestCase):
                 self.assertIn('WHERE b.id=%s AND b.customer_id=%s FOR UPDATE', query)
                 self.assertEqual(args, (11, 2))
                 self.assertTrue(self.db.query.call_args.kwargs['one'])
-                self.assertEqual(self.db.execute.call_count, 2)
-                (sql, args), (notification_sql, notification_args) = [
+                # Status update, provider notice, and (US 8.1 Part 5) customer receipt.
+                self.assertEqual(self.db.execute.call_count, 3)
+                (sql, args), (notification_sql, notification_args), (receipt_sql, receipt_args) = [
                     call.args for call in self.db.execute.call_args_list]
                 self.assertIn('UPDATE bookings SET status=%s, cancellation_reason=%s, cancelled_at=%s', sql)
                 self.assertNotIn('decline_reason=', sql)
@@ -64,6 +65,11 @@ class CancellationTransactionTests(unittest.TestCase):
                 self.assertIn('INSERT INTO notifications', notification_sql)
                 self.assertEqual(notification_args[:3], (8, 'Booking cancelled',
                     'LSF-TEST-11: The customer cancelled this booking. See Incoming Requests for details.'))
+                self.assertIn('INSERT INTO notifications', receipt_sql)
+                self.assertEqual(receipt_args[:3], (2, 'Booking cancelled',
+                    'LSF-TEST-11: You cancelled this booking. Appointment was '
+                    f'{booking_record()["service_date"]:%Y-%m-%d} at 11:00. Service: Cleaning. '
+                    'Reason: Change of plans'))
                 self.connection.begin.assert_called_once_with()
                 self.connection.commit.assert_called_once_with()
                 self.connection.rollback.assert_not_called()
@@ -90,7 +96,7 @@ class CancellationTransactionTests(unittest.TestCase):
         self.assertEqual(self.model.cancel(11, 2, 'change')[0], 'cancelled')
         self.db.query.return_value = booking_record('cancelled')
         self.assertEqual(self.model.cancel(11, 2, 'change')[0], 'invalid')
-        self.assertEqual(self.db.execute.call_count, 2)
+        self.assertEqual(self.db.execute.call_count, 3)
 
     def test_notification_failure_rolls_back(self):
         self.db.execute.side_effect = [0, RuntimeError('Notification insert failed')]

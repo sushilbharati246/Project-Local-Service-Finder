@@ -109,7 +109,8 @@ class BookingModel(BaseModel):
         db = self.db
         with db.transaction():
             item = db.query("""SELECT b.id, b.status, b.reference, b.service_date,
-                b.service_time, b.provider_id, p.user_id AS provider_user_id FROM bookings b
+                b.service_time, b.provider_id, b.customer_id, b.service_name,
+                p.user_id AS provider_user_id FROM bookings b
                 JOIN providers p ON p.id=b.provider_id
                 WHERE b.id=%s AND b.customer_id=%s FOR UPDATE""",
                 (booking_id, customer_id), one=True)
@@ -135,10 +136,13 @@ class BookingModel(BaseModel):
                 WHERE id=%s AND customer_id=%s""",
                 ('cancelled', normalized_reason, current_time, booking_id, customer_id))
             # NotificationModel uses the same request-local database connection.
-            # If insertion fails, the transaction rolls back both writes.
+            # If either insertion fails, the transaction rolls back every write.
             NotificationModel().add(
                 item['provider_user_id'], 'Booking cancelled',
                 f'{item["reference"]}: The customer cancelled this booking. See Incoming Requests for details.')
+            # US 8.1 Part 5: the customer's receipt uses the locked row and the
+            # validated reason, never values taken from the form or the preview.
+            BookingInbox().notify_cancelled(item, normalized_reason)
             return 'cancelled', None
 
     def photo(self, booking_id, user_id, role):

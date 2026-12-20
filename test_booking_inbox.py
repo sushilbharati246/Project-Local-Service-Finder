@@ -80,7 +80,7 @@ class InboxRouteTests(unittest.TestCase):
         self.lookup = lookup.start()
         self.addCleanup(lookup.stop)
         db = patch('app.models.base_model.get_db')
-        self.db = db.start()
+        self.db = db.start().return_value
         self.addCleanup(db.stop)
 
     def login(self, role, uid):

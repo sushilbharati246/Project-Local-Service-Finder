@@ -277,6 +277,7 @@ class LanguageCatalog:
         'Booking accepted': 'बुकिङ स्वीकार भयो',
         '{reference}: Confirmed for {date} at {time}. Service: {service}': '{reference}: {date} मा {time} बजेको लागि बुकिङ पुष्टि भयो। सेवा: {service}',
         'Booking declined': 'बुकिङ अस्वीकृत भयो',
+        '{reference}: You cancelled this booking. Appointment was {date} at {time}. Service: {service}. Reason: {reason}': '{reference}: तपाईंले यो बुकिङ रद्द गर्नुभयो। निर्धारित समय {date} मा {time} बजे थियो। सेवा: {service}। कारण: {reason}',
         '{reference}: Your request was declined. Reason: {reason}': '{reference}: तपाईंको अनुरोध अस्वीकृत गरिएको छ। कारण: {reason}',
         'Booking status updated': 'बुकिङ स्थिति अद्यावधिक भयो',
         'Congratulations! Your documents were verified and your profile now shows the Verified badge.': 'बधाई छ! तपाईंका कागजात प्रमाणित भए र प्रोफाइलमा प्रमाणित चिन्ह देखिन्छ।',

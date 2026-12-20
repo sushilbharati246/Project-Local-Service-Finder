@@ -45,15 +45,15 @@ class BookingJourneyTests(unittest.TestCase):
         notices = [call.args[1][:2] for call in self.db.execute.call_args_list
                    if 'INSERT INTO notifications' in call.args[0]]
         self.assertEqual(notices, [(8, 'Booking rescheduled'), (2, 'Booking rescheduled'),
-                                   (8, 'Booking cancelled')])
+                                   (8, 'Booking cancelled'), (2, 'Booking cancelled')])
         self.connection.rollback.assert_not_called()
 
     def test_cancel_blocks_old_reschedule(self):
         self.db.query.side_effect = [self.original, {'user_id': 8}, booking_record('cancelled')]
         self.assertEqual(BookingModel().cancel(11, 2, 'Busy', reviewed=self.choice)[0], 'cancelled')
         self.assertEqual(ReschedulingModel().confirm(11, 2, self.choice), 'changed')
-        self.assertEqual(self.db.execute.call_count, 2)
-        self.assertEqual(self.db.execute.call_args.args[1][:2], (8, 'Booking cancelled'))
+        self.assertEqual(self.db.execute.call_count, 3)   # update, provider notice, customer receipt
+        self.assertEqual(self.db.execute.call_args.args[1][:2], (2, 'Booking cancelled'))
 
     def test_changed_status_provider_or_owner_requires_new_review(self):
         self.db.query.return_value = self.original
@@ -77,7 +77,7 @@ class BookingJourneyRouteTests(unittest.TestCase):
         user.start()
         self.addCleanup(user.stop)
         db = patch('app.models.base_model.get_db')
-        self.db = db.start()
+        self.db = db.start().return_value
         self.addCleanup(db.stop)
         self.url = '/my-bookings/11'
         self.original = booking_record('confirmed')
@@ -109,8 +109,8 @@ class BookingJourneyRouteTests(unittest.TestCase):
         self.assertEqual(self.form('/cancel', confirm='yes', cancellation_token=old_token, reason='Busy').status_code, 303)
         self.assertEqual(self.db.execute.call_count, 4)
         self.assertEqual(self.form('/cancel', confirm='yes', cancellation_token=review(), reason='Busy').status_code, 303)
-        self.assertEqual(self.db.execute.call_count, 6)
-        self.assertEqual(self.db.execute.call_args.args[1][:2], (8, 'Booking cancelled'))
+        self.assertEqual(self.db.execute.call_count, 7)
+        self.assertEqual(self.db.execute.call_args.args[1][:2], (2, 'Booking cancelled'))
 
     def test_list_and_poll_agree(self):
         records = [self.original, dict(self.original, id=12, status='pending'),
