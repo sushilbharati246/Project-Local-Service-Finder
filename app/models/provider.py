@@ -1,5 +1,8 @@
 """Provider verification, uploaded documents and notifications."""
+import pymysql
+
 from .base_model import BaseModel
+from .notification_preferences import NotificationPreferences
 from .user import now
 
 _SELECT = (
@@ -51,10 +54,25 @@ class ProviderModel(BaseModel):
 
 
 class NotificationModel(BaseModel):
+    _INSERT = ("INSERT INTO notifications (user_id, title, message, is_read, created_at) "
+               "VALUES (%s, %s, %s, 0, %s)")
+
     def add(self, user_id, title, message):
-        self.db.execute(
-            "INSERT INTO notifications (user_id, title, message, is_read, created_at) "
-            "VALUES (%s, %s, %s, 0, %s)", (user_id, title, message, now()))
+        args = (user_id, title, message, now())
+        category = NotificationPreferences.category_for(title)
+        if category is None:
+            # Account and verification notices are always delivered.
+            self.db.execute(self._INSERT, args)
+            return
+        try:
+            # US 8.1 Part 6: skipped in SQL when the account turned this category off.
+            self.db.execute(NotificationPreferences.delivery_sql(category), args)
+        except pymysql.err.ProgrammingError as error:
+            # 1146 = table missing, i.e. us81_part6_update.sql was not run yet.
+            # Keep sending alerts so bookings keep working until it is run.
+            if error.args[0] != 1146:
+                raise
+            self.db.execute(self._INSERT, args)
 
     def for_user(self, user_id):
         return self.db.query(

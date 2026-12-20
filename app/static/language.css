@@ -5,3 +5,11 @@ html[lang="ne"] .table-scroll .badge { white-space: normal; overflow-wrap: anywh
 .language-settings { max-width: 520px; margin: 0 auto; }
 .language-settings label { display: block; margin-bottom: 6px; }
 @media (max-width: 700px) { .language-settings .btn { width: 100%; } }
+/* US 8.1 Part 6: settings tabs and notification categories. */
+.settings-tabs { max-width: 520px; margin: 0 auto 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-tabs a { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 999px; text-decoration: none; }
+.settings-tabs a[aria-current="page"] { font-weight: 700; border-color: currentColor; }
+.notification-categories { border: 0; padding: 0; margin: 0 0 12px; }
+.notification-category { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+.notification-category input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -45,6 +45,17 @@ CREATE TABLE IF NOT EXISTS notifications (
         created_at DATETIME NOT NULL
     ) ENGINE=InnoDB;
 
+-- US 8.1 Part 6 - notification category settings (also in us81_part6_update.sql).
+CREATE TABLE IF NOT EXISTS notification_preferences (
+        user_id INT NOT NULL,
+        category VARCHAR(40) NOT NULL,
+        enabled TINYINT(1) NOT NULL DEFAULT 1,
+        updated_at DATETIME NOT NULL,
+        PRIMARY KEY (user_id, category),
+        CONSTRAINT fk_notification_pref_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        CONSTRAINT chk_notification_pref_enabled CHECK (enabled IN (0, 1))
+    ) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS provider_services (
         id INT AUTO_INCREMENT PRIMARY KEY,
         provider_id INTEGER NOT NULL,

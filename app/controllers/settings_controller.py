@@ -1,8 +1,9 @@
 """US 10.2 Part 2: persistent display language preference."""
-from flask import current_app, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
 from app.controllers.admin_controller import check_csrf
 from app.models.language import LanguageCatalog
+from app.models.notification_preferences import NotificationPreferences
 
 
 class SettingsController:
@@ -42,3 +43,20 @@ class SettingsController:
                                 secure=current_app.config['SESSION_COOKIE_SECURE'], path='/')
             return response
         return render_template('settings/language.html')
+
+    def notifications(self, user):
+        """US 8.1 Part 6: choose which booking alert categories are delivered."""
+        if user['role'] not in NotificationPreferences.ROLES:
+            abort(404)   # administrators receive no booking alerts
+        preferences = NotificationPreferences()
+        if request.method == 'POST':
+            check_csrf()
+            # Only known category keys count; anything else in the form is ignored.
+            preferences.save(user['id'], request.form.getlist('categories'))
+            flash('Notification settings saved.', 'success')
+            return redirect(url_for('settings.notifications'), code=303)
+        enabled = preferences.for_user(user['id'])
+        categories = [dict(key=key, title=NotificationPreferences.INFO[key][0],
+                           description=NotificationPreferences.INFO[key][1], enabled=enabled[key])
+                      for key in NotificationPreferences.CATEGORIES]
+        return render_template('settings/notifications.html', categories=categories)

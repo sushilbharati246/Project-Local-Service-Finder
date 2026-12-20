@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{{ tr('Settings') }} — {{ tr('Language') }}{% endblock %}
 {% block content %}
+{% set active = 'language' %}{% include 'settings/_tabs.html' %}
 <div class="card language-settings">
   <h1>{{ tr('Settings') }}</h1>
   <h3>{{ tr('Language') }}</h3>
