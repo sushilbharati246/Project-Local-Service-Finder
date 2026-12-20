@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–2. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–3. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -9,8 +9,10 @@ class BookingInbox(NotificationModel):
     # Translate the display text only after looking up the original reference.
     _REFERENCE = re.compile(r'^(LSF-[A-Za-z0-9-]{1,20}):')
     ACCEPTED = 'Booking accepted'
+    DECLINED = 'Booking declined'
+    _MESSAGE_LIMIT = 500   # notifications.message is VARCHAR(500)
     _EVENTS = {
-        'user': {ACCEPTED, 'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
+        'user': {ACCEPTED, DECLINED, 'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
         'provider': {'New service request', 'Booking rescheduled', 'Booking cancelled'},
     }
 
@@ -24,6 +26,17 @@ class BookingInbox(NotificationModel):
         message = (f'{booking["reference"]}: Confirmed for {start:%Y-%m-%d} '
                    f'at {start:%H:%M}. Service: {booking["service_name"]}')
         self.add(booking['customer_id'], self.ACCEPTED, message)
+
+    def notify_declined(self, booking, reason):
+        """Tell the customer a request was declined, with the provider's reason."""
+        # Show the reason on one line. The full text stays in My Bookings, so a
+        # long reason is shortened to fit the 500-character message column.
+        reason = ' '.join((reason or '').split())
+        prefix = f'{booking["reference"]}: Your request was declined. Reason: '
+        room = self._MESSAGE_LIMIT - len(prefix)
+        if len(reason) > room:
+            reason = reason[:room - 1].rstrip() + '…'
+        self.add(booking['customer_id'], self.DECLINED, prefix + reason)
 
     @classmethod
     def reference_for(cls, role, item):

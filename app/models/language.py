@@ -275,6 +275,8 @@ class LanguageCatalog:
         'New service request': 'नयाँ सेवा अनुरोध',
         'Booking accepted': 'बुकिङ स्वीकार भयो',
         '{reference}: Confirmed for {date} at {time}. Service: {service}': '{reference}: {date} मा {time} बजेको लागि बुकिङ पुष्टि भयो। सेवा: {service}',
+        'Booking declined': 'बुकिङ अस्वीकृत भयो',
+        '{reference}: Your request was declined. Reason: {reason}': '{reference}: तपाईंको अनुरोध अस्वीकृत गरिएको छ। कारण: {reason}',
         'Booking status updated': 'बुकिङ स्थिति अद्यावधिक भयो',
         'Congratulations! Your documents were verified and your profile now shows the Verified badge.': 'बधाई छ! तपाईंका कागजात प्रमाणित भए र प्रोफाइलमा प्रमाणित चिन्ह देखिन्छ।',
         'Your verification was rejected. Reason: {reason}. Please upload correct documents and resubmit.': 'तपाईंको प्रमाणीकरण अस्वीकृत भयो। कारण: {reason}। सही कागजात अपलोड गरी फेरि पठाउनुहोस्।',

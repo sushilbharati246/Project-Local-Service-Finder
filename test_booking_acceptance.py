@@ -79,11 +79,12 @@ class AcceptanceTests(unittest.TestCase):
         self.assertIsNone(BookingInbox.reference_for('provider', item))
         self.assertIsNone(BookingInbox.reference_for('admin', item))
 
-    def test_decline_still_sends_one_status_update(self):
+    def test_decline_still_sends_exactly_one_customer_alert(self):
+        # Part 3 replaced the generic text with a dedicated alert that has the reason.
         self.assertEqual(self.model.decide(11, 8, 'declined', 'Busy'), 'updated')
         self.assertEqual(self.db.execute.call_count, 2)
-        self.assertEqual(self.db.execute.call_args.args[1][:3], (2, 'Booking status updated',
-            'LSF-TEST-11: Your request was declined. See My Bookings for details.'))
+        self.assertEqual(self.db.execute.call_args.args[1][:3], (2, 'Booking declined',
+            'LSF-TEST-11: Your request was declined. Reason: Busy'))
 
 
 class AcceptanceRouteTests(unittest.TestCase):

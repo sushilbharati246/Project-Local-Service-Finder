@@ -98,8 +98,7 @@ class BookingModel(BaseModel):
             if decision == 'confirmed':
                 BookingInbox().notify_accepted(item)
             else:
-                message = f'{item["reference"]}: Your request was declined. See My Bookings for details.'
-                NotificationModel().add(item['customer_id'], 'Booking status updated', message)
+                BookingInbox().notify_declined(item, reason)
             return 'updated'
 
     def cancel(self, booking_id, customer_id, reason, *, reviewed=None):
