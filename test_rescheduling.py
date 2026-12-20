@@ -45,7 +45,7 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.assertIn("status IN ('pending','confirmed')", reads[-1][0])
         self.assertIn("p.verification_status='approved'", reads[0][0])
         self.assertIn("u.status='active'", reads[0][0])
-        update, consume, notify = [call.args for call in self.db.execute.call_args_list]
+        update, consume, notify, confirm = [call.args for call in self.db.execute.call_args_list]
         self.assertIn('UPDATE bookings SET service_date=%s, service_time=%s', update[0])
         self.assertNotIn('status=', update[0])
         self.assertEqual(update[1], (self.new.date(), self.new.time(), 11, 2, 3))
@@ -59,6 +59,9 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.assertIn('ग्राहकले', translated)
         for start in (self.old, self.new):
             self.assertIn(start.strftime('%Y-%m-%d %H:%M'), translated)
+        # US 8.1 Part 4: the customer receives a separate confirmation.
+        self.assertEqual(confirm[1][:2], (2, 'Booking rescheduled'))
+        self.assertIn('Your appointment was moved', confirm[1][2])
         self.connection.commit.assert_called_once_with()
         self.connection.rollback.assert_not_called()
 
@@ -67,7 +70,7 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.assertEqual(self.confirm([self.provider, self.record, self.slot, None]), 'rescheduled')
         moved = dict(self.record, service_date=self.new.date(), service_time=self.new.time())
         self.assertEqual(self.confirm([self.provider, moved]), 'changed')
-        self.assertEqual(self.db.execute.call_count, 3)
+        self.assertEqual(self.db.execute.call_count, 4)
 
     def test_unavailable_and_stale_choices_never_write(self):
         for rows, expected in [
@@ -96,7 +99,7 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.db.query.assert_not_called()
 
     def test_failed_writes_roll_back(self):
-        for index in range(3):
+        for index in range(4):
             with self.subTest(failed_write=index):
                 self.connection.reset_mock()
                 self.db.execute.side_effect = [0] * index + [RuntimeError('failed')]

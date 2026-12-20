@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–3. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–4. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -10,10 +10,11 @@ class BookingInbox(NotificationModel):
     _REFERENCE = re.compile(r'^(LSF-[A-Za-z0-9-]{1,20}):')
     ACCEPTED = 'Booking accepted'
     DECLINED = 'Booking declined'
+    RESCHEDULED = 'Booking rescheduled'
     _MESSAGE_LIMIT = 500   # notifications.message is VARCHAR(500)
     _EVENTS = {
-        'user': {ACCEPTED, DECLINED, 'Booking status updated', 'Booking rescheduled', 'Booking cancelled'},
-        'provider': {'New service request', 'Booking rescheduled', 'Booking cancelled'},
+        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, 'Booking cancelled'},
+        'provider': {'New service request', RESCHEDULED, 'Booking cancelled'},
     }
 
     def notify_accepted(self, booking):
@@ -37,6 +38,19 @@ class BookingInbox(NotificationModel):
         if len(reason) > room:
             reason = reason[:room - 1].rstrip() + '…'
         self.add(booking['customer_id'], self.DECLINED, prefix + reason)
+
+    def notify_rescheduled(self, customer_id, booking, old, new):
+        """Confirm the new appointment time to the customer who moved it.
+
+        old and new are datetimes read under the reschedule transaction locks.
+        """
+        prefix = (f'{booking["reference"]}: Your appointment was moved from '
+                  f'{old:%Y-%m-%d %H:%M} to {new:%Y-%m-%d %H:%M}. Service: ')
+        service = booking['service_name'] or ''
+        room = self._MESSAGE_LIMIT - len(prefix)
+        if len(service) > room:
+            service = service[:room - 1].rstrip() + '…'
+        self.add(customer_id, self.RESCHEDULED, prefix + service)
 
     @classmethod
     def reference_for(cls, role, item):

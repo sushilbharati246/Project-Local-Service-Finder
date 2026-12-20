@@ -1,7 +1,8 @@
-"""US 5.3 Part 7. Apply a reviewed appointment change in one MySQL transaction."""
+"""US 5.3 Part 7 and US 8.1 Part 4. Apply a reviewed appointment change in one MySQL transaction."""
 from datetime import datetime
 
 from .base_model import BaseModel
+from .booking_inbox import BookingInbox
 from .booking import BookingModel
 from .cancellation_policy import CancellationPolicy
 from .provider import NotificationModel
@@ -26,7 +27,7 @@ class ReschedulingModel(BaseModel):
                 return 'unavailable'
 
             booking = db.query(
-                """SELECT reference, status, service_date, service_time FROM bookings
+                """SELECT reference, service_name, status, service_date, service_time FROM bookings
                    WHERE id=%s AND customer_id=%s AND provider_id=%s FOR UPDATE""",
                 (booking_id, customer_id, provider_id), one=True)
             if booking is None:
@@ -68,4 +69,7 @@ class ReschedulingModel(BaseModel):
                 provider['user_id'], 'Booking rescheduled',
                 f'{booking["reference"]}: The customer moved the appointment from '
                 f'{old:%Y-%m-%d %H:%M} to {new:%Y-%m-%d %H:%M}.')
+            # The customer gets their own confirmation in the same transaction.
+            # If either alert fails, the move and slot change are rolled back too.
+            BookingInbox().notify_rescheduled(customer_id, booking, old, new)
         return 'rescheduled'
