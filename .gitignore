@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
+myenv/
 venv/
+.vscode/
 .venv/
 uploads/*
 !uploads/.gitkeep
