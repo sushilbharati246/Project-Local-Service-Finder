@@ -45,6 +45,17 @@ CREATE TABLE IF NOT EXISTS notifications (
         created_at DATETIME NOT NULL
     ) ENGINE=InnoDB;
 
+-- US 8.1 Part 7 - booking reminders (also in us81_part7_update.sql).
+CREATE TABLE IF NOT EXISTS booking_reminders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        booking_id INT NOT NULL,
+        kind VARCHAR(10) NOT NULL,
+        starts_at DATETIME NOT NULL,
+        sent_at DATETIME NOT NULL,
+        CONSTRAINT fk_reminder_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+        UNIQUE KEY uq_booking_reminder (booking_id, kind, starts_at)
+) ENGINE=InnoDB;
+
 -- US 8.1 Part 6 - notification category settings (also in us81_part6_update.sql).
 CREATE TABLE IF NOT EXISTS notification_preferences (
         user_id INT NOT NULL,

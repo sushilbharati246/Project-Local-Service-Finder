@@ -56,4 +56,10 @@ def create_app(config_overrides=None):
 
     for code in (400, 403, 404, 500):
         app.register_error_handler(code, show_error)
+
+    from app.scheduler import ReminderScheduler
+    # US 8.1 Part 7: sends due booking reminders. LSF_REMINDERS=0 turns the checker off.
+    app.config.setdefault("REMINDERS_ENABLED", os.getenv("LSF_REMINDERS", "1") == "1")
+    app.config.setdefault("REMINDER_INTERVAL_SECONDS", int(os.getenv("LSF_REMINDER_INTERVAL", "60")))
+    ReminderScheduler.start_for(app)
     return app
