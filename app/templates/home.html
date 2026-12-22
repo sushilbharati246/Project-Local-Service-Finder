@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Find trusted local help{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow">Plumbers · Electricians · Tutors · Mechanics</p>
+            <h1>Find trusted local help <em>without giving up your privacy.</em></h1>
+            <p class="lead">Local Service Finder connects you with service providers near you. Your password is hashed, your details are encrypted, and your location is only used when <strong>you</strong> say so.</p>
+            {% set bar_id = 'homeSearch' %}{% set q = '' %}
+            {% include "_searchbar.html" %}
+            <div class="hero-actions">
+                {% if logged_in %}
+                    <a class="btn btn-primary" href="{{ url_for('account.dashboard') }}">Go to my dashboard</a>
+                    <a class="btn btn-ghost" href="{{ url_for('privacy.settings') }}">Privacy settings</a>
+                {% else %}
+                    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create free account</a>
+                    <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">I already have one</a>
+                {% endif %}
+            </div>
+            <ul class="trust-row">
+                <li>🔐 Encrypted data</li>
+                <li>🔒 HTTPS</li>
+                <li>📍 Location by consent</li>
+                <li>🗑️ Delete anytime</li>
+            </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+            <div class="map-card">
+                <div class="map-grid"></div>
+                <span class="pulse p1"></span>
+                <span class="pin pin-main">
+                    <svg viewBox="0 0 32 32"><path d="M16 2C9.9 2 5 6.8 5 12.8 5 21 16 30 16 30s11-9 11-17.2C27 6.8 22.1 2 16 2z" fill="currentColor"/><circle cx="16" cy="12.5" r="4.5" fill="#fff"/></svg>
+                </span>
+                <span class="pin pin-a"></span>
+                <span class="pin pin-b"></span>
+                <span class="pin pin-c"></span>
+                <div class="map-chip chip-1">⚡ Electrician · 0.8 km</div>
+                <div class="map-chip chip-2">🔧 Plumber · 1.4 km</div>
+                <div class="map-consent">
+                    <strong>Use my location?</strong>
+                    <span>Only when you tap. Never in the background.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2 class="section-title reveal">Popular services</h2>
+        <div class="chips reveal">
+            {% for item in ['🔧 Plumbers', '⚡ Electricians', '🚗 Mechanics', '📚 Tutors', '🧹 Cleaners', '🎨 Painters', '🐾 Pet care', '🛠️ Repairs'] %}
+                <a class="chip" href="{{ url_for('search.results', q=item.split(' ', 1)[1]) }}">{{ item }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container">
+        <p class="eyebrow reveal">User Story 10.1</p>
+        <h2 class="section-title reveal">Your privacy, built in</h2>
+        <div class="grid grid-4">
+            <article class="card feature reveal">
+                <div class="feature-icon">🔐</div>
+                <h3>Encrypted passwords &amp; data</h3>
+                <p>Passwords are stored as salted hashes. Phone number and saved location are encrypted before they reach the database.</p>
+            </article>
+            <article class="card feature reveal">
+                <div class="feature-icon">🔒</div>
+                <h3>HTTPS everywhere</h3>
+                <p>All traffic between your browser and our server is encrypted, and your session cookie is marked secure.</p>
+            </article>
+            <article class="card feature reveal">
+                <div class="feature-icon">📍</div>
+                <h3>Location only with consent</h3>
+                <p>We never ask in the background. You choose when to share, and every choice is kept in a consent history.</p>
+            </article>
+            <article class="card feature reveal">
+                <div class="feature-icon">🗑️</div>
+                <h3>Delete your data</h3>
+                <p>Remove your account and every personal record from Settings, or download a copy of your data first.</p>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}
