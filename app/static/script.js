@@ -1,0 +1,47 @@
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', event => {
+      const button = event.submitter;
+      if (button && button.hasAttribute('data-confirm-account') && !window.confirm(document.body.dataset.confirmAccountMessage)) event.preventDefault();
+    });
+  });
+});
+
+// US 5.2 — poll authenticated MySQL-backed status; never reload a decline form.
+document.addEventListener('DOMContentLoaded', () => {
+  const count = document.querySelector('#notification-count');
+  if (!count) return;
+  const labels = JSON.parse(document.body.dataset.bookingLabels || '{}');
+  const list = document.querySelector('[data-booking-list]');
+  const cards = list ? Array.from(list.querySelectorAll('[data-booking-id]')) : [];
+  const known = new Map(cards.map(card => [Number(card.dataset.bookingId), card]));
+  async function refresh() {
+    try {
+      const response = await fetch(count.dataset.updatesUrl, {cache: 'no-store', headers: {'Accept':'application/json'}});
+      if (!response.ok || response.redirected) return;
+      const data = await response.json();
+      count.textContent = data.unread;
+      count.hidden = !data.unread;
+      if (!list) return;
+      if (list.dataset.bookingList === 'provider') {
+        const changed = data.bookings.length !== known.size || data.bookings.some(b => !known.has(b.id) || known.get(b.id).dataset.status !== b.status);
+        document.querySelector('#new-requests').hidden = !changed;
+      } else {
+        data.bookings.forEach(b => {
+          const card = known.get(b.id);
+          if (!card) return;
+          const badge = card.querySelector('[data-booking-status]');
+          if (card.dataset.status !== b.status) {
+            card.dataset.status = b.status;
+            badge.className = 'badge ' + b.status;
+            badge.textContent = labels[b.status] || b.status.charAt(0).toUpperCase() + b.status.slice(1);
+          }
+          card.querySelector('[data-decline-line]').hidden = b.status !== 'declined';
+          card.querySelector('[data-decline-reason]').textContent = b.reason || '';
+        });
+      }
+    } catch (_) { /* next polling cycle retries; ordinary refresh still works */ }
+  }
+  refresh();
+  window.setInterval(refresh, 3000);
+});

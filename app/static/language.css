@@ -1,0 +1,7 @@
+/* US 10.2 Part 2: language settings and Devanagari font fallback. */
+html[lang="ne"] body { font-family: "Nirmala UI", "Noto Sans Devanagari", Mangal, "Segoe UI", sans-serif; line-height: 1.55; }
+html[lang="ne"] .btn { font-family: inherit; }
+html[lang="ne"] .table-scroll .badge { white-space: normal; overflow-wrap: anywhere; }
+.language-settings { max-width: 520px; margin: 0 auto; }
+.language-settings label { display: block; margin-bottom: 6px; }
+@media (max-width: 700px) { .language-settings .btn { width: 100%; } }

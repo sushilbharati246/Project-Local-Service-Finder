@@ -1,0 +1,72 @@
+"""US 5.2 - MySQL booking requests and atomic notifications."""
+from uuid import uuid4
+from .base_model import BaseModel
+from .provider import NotificationModel
+from .user import now
+
+_DETAILS = """SELECT b.id, b.reference, b.customer_id, b.provider_id, b.service_id,
+ b.service_name, b.price, b.service_date, b.service_time, b.address, b.notes,
+ b.photo_name, b.status, b.decline_reason, b.created_at, b.decided_at,
+ c.full_name AS customer_name, c.email AS customer_email, c.phone AS customer_phone,
+ u.full_name AS provider_name
+ FROM bookings b JOIN users c ON c.id=b.customer_id
+ JOIN providers p ON p.id=b.provider_id JOIN users u ON u.id=p.user_id"""
+
+
+class BookingModel(BaseModel):
+    def create(self, customer_id, provider_id, service_id, date, time, address, notes,
+               photo=None):
+        # Lock the provider and service during creation; never trust client prices.
+        with self.db.transaction():
+            service = self.db.query("""SELECT s.name, s.price, p.user_id FROM provider_services s
+                JOIN providers p ON p.id=s.provider_id JOIN users u ON u.id=p.user_id
+                WHERE s.id=%s AND p.id=%s AND p.verification_status='approved'
+                AND u.status='active' FOR UPDATE""", (service_id, provider_id), one=True)
+            if not service:
+                return None
+            ref = 'LSF-' + uuid4().hex[:16].upper()
+            name, mime, data = photo or (None, None, None)
+            booking_id = self.db.execute("""INSERT INTO bookings
+                (reference, customer_id, provider_id, service_id, service_name, price,
+                 service_date, service_time, address, notes, photo_name, photo_mime, photo_data, created_at)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (ref, customer_id, provider_id, service_id, service['name'], service['price'],
+                 date, time, address, notes, name, mime, data, now()))
+            NotificationModel().add(service['user_id'], 'New service request',
+                                    f'{ref}: {service["name"]}. Open Incoming Requests to respond.')
+            return booking_id
+
+    def incoming(self, provider_user_id):
+        return self.db.query(_DETAILS + " WHERE p.user_id=%s ORDER BY (b.status='pending') DESC, b.id DESC",
+                             (provider_user_id,))
+
+    def for_customer(self, customer_id):
+        return self.db.query(_DETAILS + ' WHERE b.customer_id=%s ORDER BY b.id DESC', (customer_id,))
+
+    def decide(self, booking_id, provider_user_id, decision, reason):
+        if decision not in ('confirmed', 'declined') or (decision == 'declined' and not reason.strip()) or len(reason) > 500:
+            raise ValueError('Invalid booking decision')
+        # Lock a single owned request: a second click cannot overwrite a decision.
+        with self.db.transaction():
+            item = self.db.query("""SELECT b.status,b.customer_id,b.reference FROM bookings b
+                JOIN providers p ON p.id=b.provider_id WHERE b.id=%s AND p.user_id=%s
+                FOR UPDATE""", (booking_id, provider_user_id), one=True)
+            if not item:
+                return 'missing'
+            if item['status'] != 'pending':
+                return 'resolved'
+            reason = reason if decision == 'declined' else None
+            self.db.execute("UPDATE bookings SET status=%s, decline_reason=%s, decided_at=%s WHERE id=%s",
+                            (decision, reason, now(), booking_id))
+            # Keep within the existing notification message column; full reason is in booking.
+            message = f'{item["reference"]}: Your request was {decision}. See My Bookings for details.'
+            NotificationModel().add(item['customer_id'], 'Booking status updated', message)
+            return 'updated'
+
+    def photo(self, booking_id, user_id, role):
+        clause = {'provider': 'p.user_id', 'user': 'b.customer_id'}.get(role)
+        if not clause:
+            return None
+        return self.db.query('SELECT b.photo_name,b.photo_mime,b.photo_data FROM bookings b '
+                             'JOIN providers p ON p.id=b.provider_id WHERE b.id=%s AND '
+                             + clause + '=%s', (booking_id, user_id), one=True)
