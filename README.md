@@ -110,3 +110,11 @@ This implementation follows the Sprint 1 story and keeps the existing Flask + OO
 - `app/routes/auth_routes.py` — MVC route mapping.
 - `app/templates/register.html`, `verify_otp.html`, `forgot_password.html`, `reset_password.html` — matching green-theme pages.
 - `us11_update.sql` — additive update for an existing MySQL database.
+## 9. Project Testing
+
+The project includes automated unit and integration tests.
+
+Run the test suite using:
+
+```powershell
+python -m unittest discover -s testing -v
