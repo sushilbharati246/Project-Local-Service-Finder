@@ -1,0 +1,7 @@
+{# US 8.1 Part 6: Language and Notifications tabs. Set `active` before including. #}
+{% if session.get('role') in ('user', 'provider') %}
+<nav class="settings-tabs" aria-label="{{ tr('Settings') }}">
+  <a href="{{ url_for('settings.language') }}" {% if active == 'language' %}aria-current="page"{% endif %}>{{ tr('Language') }}</a>
+  <a href="{{ url_for('settings.notifications') }}" {% if active == 'notifications' %}aria-current="page"{% endif %}>{{ tr('Notification settings') }}</a>
+</nav>
+{% endif %}

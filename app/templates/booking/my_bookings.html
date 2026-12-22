@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('My Bookings') }}{% endblock %}
+{% block content %}
+<h1>{{ tr('My Bookings') }}</h1><p class="muted">{{ tr('Check your service requests. Status updates automatically while this page is open.') }}</p>
+<div data-booking-list="customer" aria-live="polite">
+{% for b in items %}<div class="card booking-card" data-booking-id="{{ b.id }}" data-status="{{ b.status }}">
+<div class="booking-heading"><h3>{{ b.reference }}</h3><span data-booking-status class="badge {{ b.status }}">{{ status_label(b.status) }}</span></div>
+<p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
+{% include 'booking/_details.html' %}
+<p data-decline-line {% if b.status != 'declined' %}hidden{% endif %}><strong>{{ tr('Decline reason:') }}</strong> <span data-decline-reason>{{ b.decline_reason or '' }}</span></p>
+<div class="actions">
+  <a class="btn grey" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Manage booking') }}</a>
+  <a class="btn" data-change-action {% if not b.can_change %}hidden{% endif %}
+     href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Reschedule booking') }}</a>
+  <a class="btn red" data-change-action {% if not b.can_change %}hidden{% endif %}
+     href="{{ url_for('booking.manage', booking_id=b.id) }}#cancel-booking">{{ tr('Cancel booking') }}</a>
+</div>
+</div>{% else %}<div class="card"><p>{{ tr('You have no bookings yet.') }}</p><a class="btn" href="{{ url_for('profile.provider_list') }}">{{ tr('Find providers') }}</a></div>{% endfor %}
+</div>
+{% endblock %}

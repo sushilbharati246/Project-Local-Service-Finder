@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Book service') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('profile.provider_profile', provider_id=p.id) }}">&larr; {{ tr('Back to provider') }}</a></p>
+<div class="card booking-form">
+<h1>{{ tr('Request a service') }}</h1><p>{{ tr('Send a booking request to {name}.', name=p.full_name) }}</p>
+{% if services %}
+<form method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label for="service_id">{{ tr('Service') }}</label><select name="service_id" id="service_id" required>
+{% for s in services %}<option value="{{ s.id }}" {% if request.form.get('service_id') == s.id|string %}selected{% endif %}>{{ s.name }} — {{ tr('Rs.') }} {{ s.price }}</option>{% endfor %}</select>
+<div class="two"><div><label for="date">{{ tr('Date') }}</label><input id="date" type="date" name="date" min="{{ today }}" value="{{ request.form.get('date','') }}" required></div><div><label for="time">{{ tr('Time') }}</label><input id="time" type="time" name="time" value="{{ request.form.get('time','') }}" required></div></div>
+<label for="address">{{ tr('Service address') }}</label><input id="address" name="address" maxlength="255" value="{{ request.form.get('address','') }}" required>
+<label for="notes">{{ tr('Notes (optional)') }}</label><textarea id="notes" name="notes" maxlength="1000" rows="3">{{ request.form.get('notes','') }}</textarea>
+<label for="photo">{{ tr('Photo (optional, PNG/JPEG, maximum 2 MB)') }}</label><input type="file" id="photo" name="photo" accept="image/png,image/jpeg">
+<p class="muted">{{ tr('The provider will confirm or decline your requested time.') }}</p>
+<button class="btn" type="submit">{{ tr('Send booking request') }}</button>
+</form>
+{% else %}<p>{{ tr('No services are available for this provider.') }}</p>{% endif %}
+</div>
+{% endblock %}

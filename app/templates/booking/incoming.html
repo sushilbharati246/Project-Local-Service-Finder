@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Incoming Requests') }}{% endblock %}
+{% block content %}
+<h1>{{ tr('Incoming Requests') }}</h1><p class="muted">{{ tr('Accept or decline service requests sent to you.') }}</p>
+<div id="new-requests" class="flash success" hidden role="status">{{ tr('Your requests have changed.') }} <a href="{{ url_for('booking.incoming') }}">{{ tr('Refresh requests') }}</a></div>
+<div id="provider-requests" data-booking-list="provider">
+{% for b in items %}
+<div class="card booking-card" id="booking-{{ b.id }}" data-booking-id="{{ b.id }}" data-status="{{ b.status }}">
+<div class="booking-heading"><h3>{{ b.reference }}</h3><span class="badge {{ b.status }}">{{ status_label(b.status) }}</span></div>
+<div class="two"><div><h4>{{ tr('Booking details') }}</h4>{% include 'booking/_details.html' %}</div><div><h4>{{ tr('Customer') }}</h4><dl><dt>{{ tr('Name') }}</dt><dd>{{ b.customer_name }}</dd><dt>{{ tr('Email') }}</dt><dd>{{ b.customer_email }}</dd><dt>{{ tr('Phone') }}</dt><dd>{{ b.customer_phone or tr('Not shared') }}</dd></dl></div></div>
+{% if b.status == 'pending' %}
+<div class="actions booking-actions">
+<form method="post" action="{{ url_for('booking.decide', booking_id=b.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="accept"><button class="btn" type="submit">{{ tr('Accept request') }}</button></form>
+<details><summary class="btn red">{{ tr('Decline request') }}</summary><form class="decline-form" method="post" action="{{ url_for('booking.decide', booking_id=b.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="decline"><label for="reason-{{ b.id }}">{{ tr('Reason for declining (required)') }}</label><textarea id="reason-{{ b.id }}" name="reason" maxlength="500" rows="2" required></textarea><button class="btn red" type="submit">{{ tr('Confirm decline') }}</button></form></details>
+</div>
+{% elif b.status == 'declined' %}<p><strong>{{ tr('Decline reason:') }}</strong> {{ b.decline_reason }}</p>{% endif %}
+</div>
+{% else %}<div class="card"><p>{{ tr('No incoming requests yet. New requests will appear here.') }}</p></div>{% endfor %}
+</div>
+{% endblock %}
