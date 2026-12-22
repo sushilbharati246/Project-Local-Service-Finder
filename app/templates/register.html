@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Register - Local Service Finder{% endblock %}
+{% block content %}
+<div class="card login auth-card">
+  <h1>Create an account</h1>
+  <p class="muted">Register with an email address or phone number.</p>
+  <form method="post">
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" maxlength="120" autocomplete="name" required>
+    <label for="identifier">Email or phone number</label>
+    <input id="identifier" name="identifier" type="text" autocomplete="email" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+    <small class="muted">At least 8 characters, including letters and numbers.</small>
+    <label for="confirm_password">Confirm password</label>
+    <input id="confirm_password" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
+    <p><button class="btn auth-submit" type="submit">Create account</button></p>
+  </form>
+  <p class="auth-switch">Already registered? <a href="{{ url_for('user.login') }}">Log in</a></p>
+</div>
+{% endblock %}

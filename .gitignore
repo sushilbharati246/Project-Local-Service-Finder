@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+uploads/*
+!uploads/.gitkeep
+*.db
+instance/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+*.pyo
+*.pyd
+.DS_Store
+.idea/

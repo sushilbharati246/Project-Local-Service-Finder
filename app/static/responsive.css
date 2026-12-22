@@ -1,0 +1,99 @@
+/* US 10.2 — Part 1: responsive mobile, tablet and desktop layouts.
+   Loaded after style.css; existing colours, routes and business logic stay intact. */
+.container, .card, .stat, .doc, .pcard, .note, .grow,
+.two > *, .stats > *, .cards > *, .docs > *, .filters > *,
+.booking-actions > *, .inline > *, dl > * {
+  min-width: 0;
+}
+.container { width: 100%; }
+.card, .note, .flash, .stat, .doc, .pcard, .nav a, h1, dd {
+  overflow-wrap: anywhere;
+}
+img { max-width: 100%; }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.docs { grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); }
+dl { grid-template-columns: minmax(0, 140px) minmax(0, 1fr); }
+input, select, textarea { max-width: 100%; min-width: 0; }
+textarea { resize: vertical; }
+.btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.profile-head .grow { min-width: min(240px, 100%); }
+.booking-actions summary { max-width: 100%; }
+/* Keep wide admin tables usable without squeezing or hiding any columns. */
+.table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; }
+.dashboard-table table { min-width: 480px; }
+.providers-table table { min-width: 740px; }
+.users-table table { min-width: 650px; }
+.table-scroll table { table-layout: fixed; }
+.dashboard-table th:nth-child(1) { width: 30%; }
+.dashboard-table th:nth-child(2), .dashboard-table th:nth-child(3) { width: 25%; }
+.dashboard-table th:nth-child(4) { width: 20%; }
+.providers-table th:nth-child(1) { width: 28%; }
+.providers-table th:nth-child(2) { width: 19%; }
+.providers-table th:nth-child(3) { width: 17%; }
+.providers-table th:nth-child(4) { width: 13%; }
+.providers-table th:nth-child(5) { width: 12%; }
+.providers-table th:nth-child(6) { width: 11%; }
+.users-table th:nth-child(1) { width: 30%; }
+.users-table th:nth-child(2) { width: 14%; }
+.users-table th:nth-child(3) { width: 18%; }
+.users-table th:nth-child(4) { width: 38%; }
+.table-scroll th, .table-scroll td { overflow-wrap: anywhere; }
+.table-scroll .badge { white-space: nowrap; }
+.table-scroll-hint { display: none; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.nav a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.table-scroll:focus-visible, .btn:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--green); outline-offset: 2px;
+}
+.nav a:focus-visible { outline-color: #fff; }
+
+/* Tablet and smaller desktop windows. */
+@media (max-width: 900px) {
+  .nav { gap: 8px 14px; padding: 12px 16px; }
+  .nav .brand { flex: 0 0 100%; }
+  .nav .spacer { display: none; }
+  .nav a { padding: 8px 4px; min-height: 44px; display: inline-flex; align-items: center; gap: 5px; }
+  .container { margin: 18px auto; }
+  .table-scroll-hint { display: block; }
+  .btn, .btn.small { min-height: 44px; padding: 10px 12px; }
+  a.btn, summary.btn { display: inline-flex; align-items: center; justify-content: center; }
+  input:not([type="hidden"]), select, textarea { min-height: 44px; font-size: 16px; }
+  .inline input { min-width: 110px; }
+  .two { gap: 12px; }
+}
+
+/* Mobile: stack columns and forms; keep all actions available. */
+@media (max-width: 700px) {
+  .nav { gap: 6px 8px; padding: 10px 12px; }
+  .nav .brand { margin-bottom: 4px; font-size: 18px; }
+  .nav a { flex: 1 1 130px; padding: 8px 10px; border-radius: 6px; background: rgba(255,255,255,.07); }
+  .container { margin: 14px auto; padding: 0 12px; }
+  h1 { font-size: 22px; }
+  .card { padding: 14px; margin-bottom: 12px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .stats { gap: 8px; }
+  .filters { flex-direction: column; align-items: stretch; }
+  .filters input, .filters select, .filters .btn { width: 100%; flex: auto; min-width: 0; }
+  .login { margin: 24px auto; width: 100%; }
+  .login .btn, .booking-form button { width: 100%; }
+  .profile-head { gap: 12px; }
+  .profile-head .grow { flex: 1 1 100%; min-width: 0; }
+  .profile-head .avatar { width: 88px; height: 88px; }
+  .actions { align-items: stretch; }
+  .actions > .btn { flex: 1 1 135px; }
+  .booking-actions > form, .booking-actions > details { flex: 1 1 100%; max-width: none; }
+  .booking-actions > form > .btn, .booking-actions summary { width: 100%; }
+  .inline { flex-wrap: wrap; }
+  .inline input:not([type="hidden"]) { width: 100%; }
+  dl { grid-template-columns: minmax(0, 110px) minmax(0, 1fr); }
+}
+
+/* Narrow phones, including 320 CSS pixels. */
+@media (max-width: 400px) {
+  dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  dd { margin-bottom: 9px; }
+  .actions > .btn { flex-basis: 100%; }
+  .booking-heading { align-items: flex-start; }
+}
