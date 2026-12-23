@@ -252,6 +252,8 @@ class LanguageCatalog:
         'Booking reminder': 'बुकिङ सम्झना',
         '{reference}: Reminder: your appointment starts within 24 hours, on {date} at {time}. Service: {service}': '{reference}: सम्झना: तपाईंको सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
         '{reference}: Reminder: an appointment starts within 24 hours, on {date} at {time}. Service: {service}': '{reference}: सम्झना: एउटा सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+        '{reference}: Reminder: your appointment starts within 1 hour, on {date} at {time}. Service: {service}': '{reference}: सम्झना: तपाईंको सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+        '{reference}: Reminder: an appointment starts within 1 hour, on {date} at {time}. Service: {service}': '{reference}: सम्झना: एउटा सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
         'When a booking is cancelled.': 'बुकिङ रद्द हुँदा।',
         'Account and verification notices are always on.': 'खाता र प्रमाणीकरणसम्बन्धी सूचनाहरू सधैं खुला रहन्छन्।',
         'Turning a category off stops new alerts of that kind. Alerts you already have stay in your list.': 'कुनै श्रेणी बन्द गर्दा त्यस प्रकारका नयाँ अलर्ट आउँदैनन्। पहिले आइसकेका अलर्ट सूचीमै रहन्छन्।',

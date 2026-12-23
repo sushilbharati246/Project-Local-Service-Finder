@@ -1,4 +1,4 @@
-"""Send any due booking reminders once, then exit.
+"""Send any due 24-hour and 1-hour booking reminders once, then exit.
 
 Run by hand:  python send_reminders.py
 The app already does this every minute while it is running. Use this script to
@@ -12,7 +12,7 @@ def main():
     app = create_app({'REMINDERS_ENABLED': False})   # no background checker for a one-off run
     with app.app_context():
         count = ReminderModel().send_due()
-    print(f'Reminders sent for {count} booking(s).')
+    print(f'Booking reminders sent: {count}.')
     return count
 
 

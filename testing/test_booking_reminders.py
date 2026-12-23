@@ -1,4 +1,4 @@
-"""US 8.1 Part 7. Test automatic 24-hour booking reminders."""
+"""US 8.1 Parts 7-8. Test automatic 24-hour and 1-hour booking reminders."""
 import sqlite3
 import unittest
 from contextlib import contextmanager
@@ -12,6 +12,7 @@ from app.models.reminders import ReminderModel
 from app.scheduler import ReminderScheduler
 
 NOW = datetime(2030, 1, 14, 9, 0, 0)
+DAY, HOUR = ReminderModel.RULES
 
 
 class SqliteDb:
@@ -96,12 +97,16 @@ class ReminderFlowTests(unittest.TestCase):
     def test_window_edges(self):
         cases = {1: timedelta(hours=24), 2: timedelta(hours=24, minutes=1),
                  3: timedelta(hours=1), 4: timedelta(hours=1, minutes=1),
-                 5: timedelta(minutes=-5), 6: timedelta(days=3), 7: timedelta(hours=12)}
+                 5: timedelta(minutes=-5), 6: timedelta(days=3), 7: timedelta(hours=12),
+                 8: timedelta(minutes=30), 9: timedelta(0), 10: timedelta(seconds=1)}
         for booking_id, offset in cases.items():
             self.db.book(booking_id, NOW + offset)
         self.model.send_due(NOW)
-        reminded = {row['booking_id'] for row in self.db.query('SELECT booking_id FROM booking_reminders')}
-        self.assertEqual(reminded, {1, 4, 7})      # not beyond 24h, not the last hour, not past
+        reminded = {(row['booking_id'], row['kind']) for row in
+                    self.db.query('SELECT booking_id, kind FROM booking_reminders')}
+        # 24h: later than 1h and up to 24h. 1h: later than now and up to 1h. Nothing past or beyond.
+        self.assertEqual(reminded, {(1, '24h'), (4, '24h'), (7, '24h'),
+                                    (3, '1h'), (8, '1h'), (10, '1h')})
 
     def test_only_confirmed_bookings_are_reminded(self):
         for booking_id, status in enumerate(('pending', 'declined', 'cancelled', 'confirmed'), start=1):
@@ -121,10 +126,10 @@ class ReminderFlowTests(unittest.TestCase):
     def test_booking_cancelled_or_moved_after_it_was_found_is_not_reminded(self):
         self.db.book(1, NOW + timedelta(hours=6))
         self.db.con.execute("UPDATE bookings SET status='cancelled'")
-        self.assertEqual(self.model._remind(1, NOW), 0)
+        self.assertEqual(self.model._remind(1, NOW, DAY), 0)
         self.db.con.execute("UPDATE bookings SET status='confirmed', service_date='2030-02-01'")
-        self.assertEqual(self.model._remind(1, NOW), 0)
-        self.assertEqual(self.model._remind(99, NOW), 0)            # deleted
+        self.assertEqual(self.model._remind(1, NOW, DAY), 0)
+        self.assertEqual(self.model._remind(99, NOW, DAY), 0)            # deleted
         self.assertEqual(self.db.alerts(), [])
         self.assertEqual(self.db.query('SELECT COUNT(*) AS n FROM booking_reminders')[0]['n'], 0)
 
@@ -142,10 +147,10 @@ class ReminderFlowTests(unittest.TestCase):
         self.db.book(2, NOW + timedelta(hours=6))
         real = BookingInbox.notify_reminder
 
-        def flaky(inbox, user_id, booking, start, for_provider):
+        def flaky(inbox, user_id, booking, start, for_provider, kind='24h'):
             if booking['id'] == 1:
                 raise RuntimeError('bad row')
-            return real(inbox, user_id, booking, start, for_provider)
+            return real(inbox, user_id, booking, start, for_provider, kind)
 
         with patch.object(BookingInbox, 'notify_reminder', flaky), \
                 self.assertLogs('app.models.reminders', level='ERROR'):
@@ -170,11 +175,90 @@ class ReminderFlowTests(unittest.TestCase):
         with patch.object(ReminderModel, 'BATCH', 2):
             for booking_id in range(1, 6):
                 self.db.book(booking_id, NOW + timedelta(hours=booking_id))
-            self.assertEqual(self.model.send_due(NOW), 2)
-            self.assertEqual(self.model.send_due(NOW), 2)
+            # +1h is a 1-hour reminder; +2h..+5h are 24-hour reminders, two per run.
+            self.assertEqual([self.model.send_due(NOW) for _ in range(3)], [3, 2, 0])
+        self.assertEqual(self.db.query('SELECT COUNT(*) AS n FROM booking_reminders')[0]['n'], 5)
+
+    # ---- Part 8: 1-hour reminders -------------------------------------------------
+
+    def kinds(self):
+        return [(row['booking_id'], row['kind']) for row in
+                self.db.query('SELECT booking_id, kind FROM booking_reminders ORDER BY id')]
+
+    def test_one_hour_reminder_goes_to_both_sides_with_the_details(self):
+        self.db.book(1, NOW + timedelta(minutes=50))                # 2030-01-14 09:50
+        self.assertEqual(self.model.send_due(NOW), 1)
+        self.assertEqual(self.db.alerts(), [
+            (2, 'Booking reminder', 'LSF-T-1: Reminder: your appointment starts within 1 hour, '
+                                    'on 2030-01-14 at 09:50. Service: Cleaning'),
+            (8, 'Booking reminder', 'LSF-T-1: Reminder: an appointment starts within 1 hour, '
+                                    'on 2030-01-14 at 09:50. Service: Cleaning')])
+        self.assertEqual(self.kinds(), [(1, '1h')])    # confirmed late: no 24-hour reminder
+
+    def test_a_booking_gets_the_day_reminder_first_and_the_hour_reminder_later_once_each(self):
+        self.db.book(1, NOW + timedelta(hours=20))                  # 2030-01-15 05:00
+        self.assertEqual(self.model.send_due(NOW), 1)
+        self.assertEqual(self.model.send_due(NOW + timedelta(hours=10)), 0)   # nothing new at T-10h
+        later = NOW + timedelta(hours=19, minutes=10)                          # T-50 min
+        for _ in range(3):
+            self.model.send_due(later)
+        self.model.send_due(NOW + timedelta(hours=19, minutes=59))            # still inside the hour
+        self.assertEqual(self.kinds(), [(1, '24h'), (1, '1h')])
+        texts = [a[2] for a in self.db.alerts()]
+        self.assertEqual(len(texts), 4)
+        self.assertIn('within 24 hours', texts[0])
+        self.assertIn('within 1 hour', texts[2])
+        self.assertEqual(self.model.send_due(NOW + timedelta(hours=20, minutes=1)), 0)   # already started
+
+    def test_one_run_never_sends_both_kinds_for_the_same_appointment(self):
+        self.db.book(1, NOW + timedelta(hours=1))                   # exactly on the boundary
+        self.db.book(2, NOW + timedelta(hours=1, minutes=1))
+        self.assertEqual(self.model.send_due(NOW), 2)
+        self.assertEqual(self.kinds(), [(2, '24h'), (1, '1h')])
+
+    def test_no_hour_reminder_after_cancellation_or_for_unconfirmed_bookings(self):
+        self.db.book(1, NOW + timedelta(hours=20))
+        self.model.send_due(NOW)
+        self.db.con.execute("UPDATE bookings SET status='cancelled'")
+        self.assertEqual(self.model.send_due(NOW + timedelta(hours=19, minutes=30)), 0)
+        self.db.book(2, NOW + timedelta(minutes=30), status='pending')
+        self.db.book(3, NOW + timedelta(minutes=30), status='declined')
+        self.assertEqual(self.model.send_due(NOW), 0)
+        self.assertEqual(self.kinds(), [(1, '24h')])
+
+    def test_rescheduling_after_both_reminders_starts_the_cycle_again_for_the_new_time(self):
+        self.db.book(1, NOW + timedelta(hours=20))
+        self.model.send_due(NOW)
+        self.model.send_due(NOW + timedelta(hours=19, minutes=30))
+        self.assertEqual(len(self.kinds()), 2)
+        self.db.con.execute("UPDATE bookings SET service_date='2030-01-16', service_time='02:00:00'")
+        now = NOW + timedelta(hours=19, minutes=40)                  # new time is 2030-01-16 02:00, 21h20m away
+        self.assertEqual(self.model.send_due(now), 1)                # 24-hour reminder for the new time
+        self.assertEqual(self.model.send_due(now + timedelta(hours=20, minutes=50)), 1)   # then the 1-hour one, 30 min before
+        self.assertEqual(len(self.kinds()), 4)
+        self.assertIn('on 2030-01-16 at 02:00', self.db.alerts()[-1][2])
+
+    def test_hour_reminder_respects_the_reminders_setting_and_is_not_retried(self):
+        self.db.book(1, NOW + timedelta(minutes=40))
+        self.db.con.execute("INSERT INTO notification_preferences VALUES (8, 'reminders', 0)")
+        self.assertEqual(self.model.send_due(NOW), 1)
+        self.model.send_due(NOW + timedelta(minutes=5))
+        self.assertEqual([a[0] for a in self.db.alerts()], [2])      # the provider turned them off
+
+    def test_failed_hour_reminder_is_retried_on_the_next_run(self):
+        self.db.book(1, NOW + timedelta(minutes=40))
+        with patch.object(BookingInbox, 'add', side_effect=[None, RuntimeError('Insert failed')]), \
+                self.assertLogs('app.models.reminders', level='ERROR'):
             self.assertEqual(self.model.send_due(NOW), 0)
-        # The booking exactly 1 hour away is outside the window; the other four go two at a time.
-        self.assertEqual(self.db.query('SELECT COUNT(*) AS n FROM booking_reminders')[0]['n'], 4)
+        self.assertEqual(self.kinds(), [])
+        self.assertEqual(self.model.send_due(NOW + timedelta(minutes=2)), 1)
+        self.assertEqual(len(self.db.alerts()), 2)
+
+    def test_rules_cover_every_moment_up_to_24_hours_without_overlap(self):
+        (_, a_after, a_until), (_, b_after, b_until) = ReminderModel.RULES
+        self.assertEqual(b_after, timedelta(0))
+        self.assertEqual(b_until, a_after)
+        self.assertEqual(a_until, timedelta(hours=24))
 
 
 class ReminderMessageTests(unittest.TestCase):
@@ -214,6 +298,28 @@ class ReminderMessageTests(unittest.TestCase):
                 for part in ('LSF-TEST-11', '2030-01-15', '08:15'):
                     self.assertIn(part, ne)
 
+    def test_one_hour_message_text_and_the_unknown_kind_is_refused(self):
+        booking = dict(reference='LSF-TEST-11', service_name='Cleaning')
+        BookingInbox().notify_reminder(2, booking, self.start, False, kind='1h')
+        self.assertEqual(self.db.execute.call_args.args[1][2],
+                         'LSF-TEST-11: Reminder: your appointment starts within 1 hour, '
+                         'on 2030-01-15 at 08:15. Service: Cleaning')
+        with self.assertRaises(KeyError):
+            BookingInbox().notify_reminder(2, booking, self.start, False, kind='2h')
+
+    def test_nepali_one_hour_messages_keep_the_service_as_entered(self):
+        for provider in (False, True):
+            for service in ('Cleaning', 'सफाइ {A} & "B"'):
+                booking = dict(reference='LSF-TEST-11', service_name=service)
+                BookingInbox().notify_reminder(2, booking, self.start, provider, kind='1h')
+                message = self.db.execute.call_args.args[1][2]
+                self.assertEqual(LanguageCatalog.system_message('en', message), message)
+                ne = LanguageCatalog.system_message('ne', message)
+                self.assertIn('१ घण्टाभित्र', ne)
+                self.assertTrue(ne.endswith(service), ne)
+                for part in ('LSF-TEST-11', '2030-01-15', '08:15'):
+                    self.assertIn(part, ne)
+
     def test_both_accounts_can_open_the_booking_from_the_reminder(self):
         for provider in (False, True):
             _, args = self.sent(for_provider=provider)
@@ -231,7 +337,7 @@ class ReminderMessageTests(unittest.TestCase):
         db.execute.return_value = 5
         db.transaction = SqliteDb.transaction.__get__(SimpleNamespace(con=Mock()))
         with patch('app.models.base_model.get_db', return_value=db):
-            self.assertEqual(ReminderModel()._remind(1, NOW), 1)
+            self.assertEqual(ReminderModel()._remind(1, NOW, DAY), 1)
         self.assertIn('on 2030-01-15 at 08:15', db.execute.call_args_list[-1].args[1][2])
 
 
@@ -310,7 +416,7 @@ class SendRemindersScriptTests(unittest.TestCase):
             self.assertEqual(send_reminders.main(), 3)
         create_app.assert_called_once_with({'REMINDERS_ENABLED': False})
         send_due.assert_called_once_with()
-        shown.assert_called_once_with('Reminders sent for 3 booking(s).')
+        shown.assert_called_once_with('Booking reminders sent: 3.')
 
 
 if __name__ == '__main__':

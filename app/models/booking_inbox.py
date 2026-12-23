@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–7. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–8. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -73,10 +73,12 @@ class BookingInbox(NotificationModel):
             reason = reason[:room - 1].rstrip() + '…'
         self.add(booking['customer_id'], self.CANCELLED, prefix + reason)
 
-    def notify_reminder(self, user_id, booking, start, for_provider):
-        """24-hour reminder for one side of a confirmed booking (US 8.1 Part 7)."""
+    _REMINDER_LEAD = {'24h': 'within 24 hours', '1h': 'within 1 hour'}
+
+    def notify_reminder(self, user_id, booking, start, for_provider, kind='24h'):
+        """Reminder for one side of a confirmed booking (US 8.1 Parts 7-8)."""
         who = 'an appointment starts' if for_provider else 'your appointment starts'
-        prefix = (f'{booking["reference"]}: Reminder: {who} within 24 hours, '
+        prefix = (f'{booking["reference"]}: Reminder: {who} {self._REMINDER_LEAD[kind]}, '
                   f'on {start:%Y-%m-%d} at {start:%H:%M}. Service: ')
         service = booking['service_name'] or ''
         room = self._MESSAGE_LIMIT - len(prefix)
