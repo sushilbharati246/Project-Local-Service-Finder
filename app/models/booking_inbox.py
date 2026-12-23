@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–5. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–8. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -12,10 +12,11 @@ class BookingInbox(NotificationModel):
     DECLINED = 'Booking declined'
     RESCHEDULED = 'Booking rescheduled'
     CANCELLED = 'Booking cancelled'
+    REMINDER = 'Booking reminder'
     _MESSAGE_LIMIT = 500   # notifications.message is VARCHAR(500)
     _EVENTS = {
-        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, CANCELLED},
-        'provider': {'New service request', RESCHEDULED, CANCELLED},
+        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, CANCELLED, REMINDER},
+        'provider': {'New service request', RESCHEDULED, CANCELLED, REMINDER},
     }
 
     def notify_accepted(self, booking):
@@ -71,6 +72,19 @@ class BookingInbox(NotificationModel):
         if len(reason) > room:
             reason = reason[:room - 1].rstrip() + '…'
         self.add(booking['customer_id'], self.CANCELLED, prefix + reason)
+
+    _REMINDER_LEAD = {'24h': 'within 24 hours', '1h': 'within 1 hour'}
+
+    def notify_reminder(self, user_id, booking, start, for_provider, kind='24h'):
+        """Reminder for one side of a confirmed booking (US 8.1 Parts 7-8)."""
+        who = 'an appointment starts' if for_provider else 'your appointment starts'
+        prefix = (f'{booking["reference"]}: Reminder: {who} {self._REMINDER_LEAD[kind]}, '
+                  f'on {start:%Y-%m-%d} at {start:%H:%M}. Service: ')
+        service = booking['service_name'] or ''
+        room = self._MESSAGE_LIMIT - len(prefix)
+        if len(service) > room:
+            service = service[:room - 1].rstrip() + '…'
+        self.add(user_id, self.REMINDER, prefix + service)
 
     @classmethod
     def reference_for(cls, role, item):

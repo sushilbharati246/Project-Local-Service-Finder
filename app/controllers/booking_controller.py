@@ -7,6 +7,7 @@ from app.controllers.admin_controller import check_csrf
 from app.models.booking import BookingModel
 from app.models.reschedule_availability import ReschedulingPolicy
 from app.models.provider import ProfileModel, NotificationModel
+from app.models.tracking import TrackingModel
 
 
 class BookingController:
@@ -14,6 +15,7 @@ class BookingController:
         self.bookingmodel = BookingModel()
         self.profilemodel = ProfileModel()
         self.notificationmodel = NotificationModel()
+        self.trackingmodel = TrackingModel()
 
     def book(self, user, provider_id):
         provider = self.profilemodel.get_public(provider_id) or abort(404)
@@ -58,7 +60,8 @@ class BookingController:
                                today=datetime.now().date().isoformat())
 
     def incoming(self, user):
-        return render_template('booking/incoming.html', items=self.bookingmodel.incoming(user['id']))
+        items = self.trackingmodel.annotate(self.bookingmodel.incoming(user['id']))   # US 8.2 Part 2
+        return render_template('booking/incoming.html', items=items)
 
     def decide(self, user, booking_id):
         check_csrf()

@@ -19,7 +19,8 @@ class CategoryMappingTests(unittest.TestCase):
         expected = {
             'New service request': 'booking_requests', BookingInbox.ACCEPTED: 'booking_requests',
             BookingInbox.DECLINED: 'booking_requests', 'Booking status updated': 'booking_requests',
-            BookingInbox.RESCHEDULED: 'rescheduling', BookingInbox.CANCELLED: 'cancellations'}
+            BookingInbox.RESCHEDULED: 'rescheduling', BookingInbox.CANCELLED: 'cancellations',
+            BookingInbox.REMINDER: 'reminders'}
         for title, category in expected.items():
             self.assertEqual(NotificationPreferences.category_for(title), category)
             self.assertIn(category, NotificationPreferences.CATEGORIES)
@@ -147,7 +148,7 @@ class PreferenceModelTests(unittest.TestCase):
 
     def test_new_accounts_have_everything_on(self):
         self.assertEqual(self.model.for_user(2), dict(booking_requests=True, rescheduling=True,
-                                                      cancellations=True))
+                                                      cancellations=True, reminders=True))
         self.assertEqual(self.db.query.call_args.args[1], (2,))
 
     def test_saved_rows_override_and_unknown_rows_are_ignored(self):
@@ -155,13 +156,14 @@ class PreferenceModelTests(unittest.TestCase):
                                       dict(category='rescheduling', enabled=1),
                                       dict(category='old_category', enabled=0)]
         self.assertEqual(self.model.for_user(2), dict(booking_requests=True, rescheduling=True,
-                                                      cancellations=False))
+                                                      cancellations=False, reminders=True))
 
     def test_save_writes_every_category_in_one_transaction(self):
         self.model.save(2, ['rescheduling', 'bogus', "x'; DROP TABLE users; --"])
         writes = [call.args for call in self.db.execute.call_args_list]
         self.assertEqual([(args[1][0], args[1][1], args[1][2]) for args in writes],
-                         [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0)])
+                         [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0),
+                          (2, 'reminders', 0)])
         for sql, args in writes:
             self.assertIn('ON DUPLICATE KEY UPDATE', sql)
             self.assertEqual(args[2], args[4])
@@ -213,10 +215,11 @@ class SettingsPageTests(unittest.TestCase):
         for role in ('user', 'provider'):
             self.sign_in(role)
             html = self.client.get('/settings/notifications').get_data(as_text=True)
-            self.assertEqual(html.count('type="checkbox"'), 3)
+            self.assertEqual(html.count('type="checkbox"'), 4)
             self.assertRegex(html, r'id="category-booking_requests"[^>]*checked')
             self.assertRegex(html, r'id="category-rescheduling"[^>]*checked')
             self.assertNotRegex(html, r'id="category-cancellations"[^>]*checked')
+            self.assertRegex(html, r'id="category-reminders"[^>]*checked')
             self.assertIn('Account and verification notices are always on.', html)
             self.assertIn('name="csrf" value="', html)
 
@@ -227,13 +230,14 @@ class SettingsPageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 303)
         self.assertTrue(response.location.endswith('/settings/notifications'))
         writes = [call.args[1][:3] for call in self.db.execute.call_args_list]
-        self.assertEqual(writes, [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0)])
+        self.assertEqual(writes, [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0),
+                                  (2, 'reminders', 0)])
 
     def test_saving_everything_off_is_allowed_and_confirmed(self):
         self.sign_in()
         page = self.client.post('/settings/notifications', data={'csrf': 'token'}, follow_redirects=True)
         self.assertIn('Notification settings saved.', page.get_data(as_text=True))
-        self.assertEqual([call.args[1][2] for call in self.db.execute.call_args_list], [0, 0, 0])
+        self.assertEqual([call.args[1][2] for call in self.db.execute.call_args_list], [0, 0, 0, 0])
 
     def test_csrf_is_required(self):
         self.sign_in()

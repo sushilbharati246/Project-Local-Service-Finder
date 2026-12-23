@@ -92,3 +92,7 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
   outline: 3px solid var(--green); outline-offset: 2px;
 }
 #provider-requests .booking-card:target { scroll-margin-top: 20px; }
+
+/* US 8.2 Part 2 - provider travel status */
+.travelling{background:#dbeafe;color:#1e40af}.arrived{background:#d9f2df;color:var(--green)}
+.tracking-state{margin:12px 0 0}
