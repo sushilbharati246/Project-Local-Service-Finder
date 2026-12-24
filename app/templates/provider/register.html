@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Register as a provider') }} - {{ tr('Local Service Finder') }}{% endblock %}
+{% block content %}
+<div class="card booking-form provider-form">
+  <h1>{{ tr('Create your provider profile') }}</h1>
+  <p class="muted">{{ tr('Tell customers about your services and experience.') }}</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h3>{{ tr('Account details') }}</h3>
+    <label for="full_name">{{ tr('Full name') }} *</label>
+    <input id="full_name" name="full_name" maxlength="120" required value="{{ form.get('full_name', '') if form else '' }}">
+    <label for="email">{{ tr('Email') }} *</label>
+    <input id="email" name="email" type="email" maxlength="150" required value="{{ form.get('email', '') if form else '' }}">
+    <label for="password">{{ tr('Password') }} *</label>
+    <input id="password" name="password" type="password" minlength="8" required>
+    <h3>{{ tr('Provider details') }}</h3>
+    <label for="category">{{ tr('Service category') }} *</label>
+    <input id="category" name="category" maxlength="80" placeholder="{{ tr('e.g. Plumber, Electrician, Tutor') }}" required value="{{ form.get('category', '') if form else '' }}">
+    <label for="experience_years">{{ tr('Years of experience') }} *</label>
+    <input id="experience_years" name="experience_years" type="number" min="0" max="60" required value="{{ form.get('experience_years', '0') if form else '0' }}">
+    <label for="location">{{ tr('Location') }} *</label>
+    <input id="location" name="location" maxlength="150" required value="{{ form.get('location', '') if form else '' }}">
+    <label for="phone">{{ tr('Phone number') }} *</label>
+    <input id="phone" name="phone" type="tel" maxlength="30" required value="{{ form.get('phone', '') if form else '' }}">
+    <h3>{{ tr('Your services and prices') }}</h3>
+    <p class="muted">{{ tr('Add at least one service. You can edit or remove services later.') }}</p>
+    <div id="service-rows">
+      <div class="service-row card">
+        <input type="hidden" name="service_id[]" value="">
+        <label>{{ tr('Service name') }} *</label><input name="service_name[]" maxlength="120" required>
+        <label>{{ tr('Description') }}</label><textarea name="service_description[]" maxlength="300" rows="2"></textarea>
+        <label>{{ tr('Price (Rs.)') }} *</label><input name="service_price[]" type="number" min="0" step="1" required>
+        <button class="btn grey small remove-service" type="button">{{ tr('Remove') }}</button>
+      </div>
+    </div>
+    <p><button class="btn grey" type="button" id="add-service">{{ tr('Add another service') }}</button></p>
+    <p><button class="btn" type="submit">{{ tr('Submit provider profile') }}</button></p>
+    <p class="muted">{{ tr('Your profile will remain pending until an administrator verifies it.') }}</p>
+  </form>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const rows = document.getElementById("service-rows");
+  document.getElementById("add-service").addEventListener("click", function () {
+    const row = rows.querySelector(".service-row").cloneNode(true);
+    row.querySelectorAll("input, textarea").forEach(function (field) { field.value = ""; });
+    rows.appendChild(row);
+  });
+  rows.addEventListener("click", function (event) {
+    if (!event.target.classList.contains("remove-service")) return;
+    const all = rows.querySelectorAll(".service-row");
+    if (all.length > 1) event.target.closest(".service-row").remove();
+    else {
+      all[0].querySelectorAll("input:not([type=hidden]), textarea").forEach(function (field) { field.value = ""; });
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -5,13 +5,12 @@ from .user import now
 
 class NotificationPreferences(BaseModel):
     # Settings page order. Keys are stored in MySQL, so never rename one.
-    CATEGORIES = ('booking_requests', 'rescheduling', 'cancellations', 'reminders')
+    CATEGORIES = ('booking_requests', 'rescheduling', 'cancellations')
     INFO = {
         'booking_requests': ('Booking requests and decisions',
                              'New requests sent to you, and accepted or declined replies to your requests.'),
         'rescheduling': ('Booking rescheduling', 'When an appointment time is moved.'),
         'cancellations': ('Booking cancellations', 'When a booking is cancelled.'),
-        'reminders': ('Booking reminders', 'Automatic reminders before your appointments.'),
     }
     # Alert title -> category. Titles that are not listed (profile approval or
     # rejection, account suspension or reactivation) are never switched off.
@@ -22,7 +21,6 @@ class NotificationPreferences(BaseModel):
         'Booking status updated': 'booking_requests',
         'Booking rescheduled': 'rescheduling',
         'Booking cancelled': 'cancellations',
-        'Booking reminder': 'reminders',
     }
     # Roles that receive booking alerts and therefore see the settings page.
     ROLES = ('user', 'provider')

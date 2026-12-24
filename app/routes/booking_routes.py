@@ -3,12 +3,10 @@ from app.controllers.auth_controller import login_required
 from app.controllers.booking_controller import BookingController
 from app.controllers.booking_management_controller import BookingManagementController
 from app.controllers.reschedule_availability_controller import RescheduleAvailabilityController
-from app.controllers.tracking_controller import TrackingController
 
 c = BookingController()
 management = BookingManagementController()
 availability = RescheduleAvailabilityController()
-tracking = TrackingController()
 booking_bp = Blueprint('booking', __name__)
 booking_bp.add_url_rule('/book/<int:provider_id>', endpoint='book', view_func=login_required('user')(c.book), methods=['GET', 'POST'])
 booking_bp.add_url_rule('/provider/requests', endpoint='incoming', view_func=login_required('provider')(c.incoming))
@@ -49,7 +47,3 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-preview',
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule',
                         endpoint='reschedule',
                         view_func=login_required('user')(availability.confirm), methods=['POST'])
-
-# US 8.2 Part 2 — the provider starts travelling to a confirmed booking.
-booking_bp.add_url_rule('/provider/requests/<int:booking_id>/start-travel', endpoint='start_travel',
-                        view_func=login_required('provider')(tracking.start_travel), methods=['POST'])

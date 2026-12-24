@@ -46,6 +46,32 @@ class ProviderModel(BaseModel):
             "verification_status, created_at) VALUES (%s, %s, %s, %s, %s, 'pending', %s)",
             (user_id, category, experience_years, location, phone, now()))
 
+    def update_profile(self, provider_id, category, experience_years, location, phone):
+        self.db.execute(
+            "UPDATE providers SET category = %s, experience_years = %s, location = %s, phone = %s "
+            "WHERE id = %s",
+            (category, experience_years, location, phone, provider_id))
+
+    def services_for_provider(self, provider_id):
+        return self.db.query(
+            "SELECT * FROM provider_services WHERE provider_id = %s ORDER BY id", (provider_id,))
+
+    def add_service(self, provider_id, name, description, price):
+        return self.db.execute(
+            "INSERT INTO provider_services (provider_id, name, description, price) "
+            "VALUES (%s, %s, %s, %s)", (provider_id, name, description, price))
+
+    def update_service(self, provider_id, service_id, name, description, price):
+        self.db.execute(
+            "UPDATE provider_services SET name = %s, description = %s, price = %s "
+            "WHERE id = %s AND provider_id = %s",
+            (name, description, price, service_id, provider_id))
+
+    def delete_service(self, provider_id, service_id):
+        self.db.execute(
+            "DELETE FROM provider_services WHERE id = %s AND provider_id = %s",
+            (service_id, provider_id))
+
     def set_verification(self, provider_id, status, admin_id, reason=None):
         self.db.execute(
             "UPDATE providers SET verification_status = %s, rejection_reason = %s, "

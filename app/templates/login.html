@@ -1,38 +1,4 @@
 {% extends "base.html" %}
-{% block title %}Log in{% endblock %}
-
-{% block content %}
-<section class="section auth">
-    <div class="container auth-wrap">
-        <div class="auth-side">
-            <p class="eyebrow">Welcome back</p>
-            <h1 class="page-title">Log in to your account</h1>
-            <p class="lead">Your connection is protected and your data stays yours.</p>
-            <ul class="check-list">
-                <li>Passwords are never stored, only a salted hash</li>
-                <li>Accounts lock for a few minutes after repeated wrong passwords</li>
-                <li>Sessions end automatically when you are away</li>
-            </ul>
-        </div>
-
-        <form class="card form" method="post" action="{{ url_for('auth.login') }}" novalidate>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label class="field">
-                <span>Email</span>
-                <input class="input" type="email" name="email" value="{{ email or '' }}" autocomplete="email" required autofocus>
-            </label>
-            <label class="field">
-                <span>Password</span>
-                <div class="input-group">
-                    <input class="input" type="password" name="password" autocomplete="current-password" required>
-                    <button class="input-btn" type="button" data-toggle-password>Show</button>
-                </div>
-            </label>
-            <button class="btn btn-primary btn-block" type="submit">Log in</button>
-            <p class="muted center">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-        </form>
-    </div>
-</section>
 {% block title %}{{ tr('Log in - Local Service Finder') }}{% endblock %}
 {% block content %}
 <div class="card login">
@@ -44,5 +10,6 @@
     <input id="password" name="password" type="password" required>
     <p><button class="btn" type="submit">{{ tr('Log in') }}</button></p>
   </form>
+  <p class="muted">{{ tr('Want to offer services?') }} <a href="{{ url_for('provider_profile.register') }}">{{ tr('Register as a provider') }}</a></p>
 </div>
 {% endblock %}

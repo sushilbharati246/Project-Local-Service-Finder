@@ -13,14 +13,7 @@
 <form method="post" action="{{ url_for('booking.decide', booking_id=b.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="accept"><button class="btn" type="submit">{{ tr('Accept request') }}</button></form>
 <details><summary class="btn red">{{ tr('Decline request') }}</summary><form class="decline-form" method="post" action="{{ url_for('booking.decide', booking_id=b.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="decline"><label for="reason-{{ b.id }}">{{ tr('Reason for declining (required)') }}</label><textarea id="reason-{{ b.id }}" name="reason" maxlength="500" rows="2" required></textarea><button class="btn red" type="submit">{{ tr('Confirm decline') }}</button></form></details>
 </div>
-{% elif b.status == 'declined' %}<p><strong>{{ tr('Decline reason:') }}</strong> {{ b.decline_reason }}</p>
-{% elif b.status == 'confirmed' %}
-{% if b.tracking_status == 'travelling' %}<p class="tracking-state"><span class="badge travelling">{{ tr('On the way') }}</span></p>
-{% elif b.tracking_status == 'arrived' %}<p class="tracking-state"><span class="badge arrived">{{ tr('Arrived') }}</span></p>
-{% elif b.tracking_status == 'stopped' %}<p class="tracking-state"><span class="badge">{{ tr('Tracking stopped') }}</span></p>
-{% elif b.can_start_travel %}<div class="actions booking-actions"><form method="post" action="{{ url_for('booking.start_travel', booking_id=b.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn" type="submit">{{ tr('Start travelling') }}</button></form></div>
-{% else %}<p class="muted">{{ tr('Travel tracking can be started on the day of the service.') }}</p>{% endif %}
-{% endif %}
+{% elif b.status == 'declined' %}<p><strong>{{ tr('Decline reason:') }}</strong> {{ b.decline_reason }}</p>{% endif %}
 </div>
 {% else %}<div class="card"><p>{{ tr('No incoming requests yet. New requests will appear here.') }}</p></div>{% endfor %}
 </div>
