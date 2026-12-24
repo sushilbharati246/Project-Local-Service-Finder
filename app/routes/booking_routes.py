@@ -53,3 +53,7 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule',
 # US 8.2 Part 2 — the provider starts travelling to a confirmed booking.
 booking_bp.add_url_rule('/provider/requests/<int:booking_id>/start-travel', endpoint='start_travel',
                         view_func=login_required('provider')(tracking.start_travel), methods=['POST'])
+
+# US 8.2 Part 3 — the provider's browser sends its position while travelling.
+booking_bp.add_url_rule('/provider/requests/<int:booking_id>/location', endpoint='send_location',
+                        view_func=login_required('provider')(tracking.send_location), methods=['POST'])

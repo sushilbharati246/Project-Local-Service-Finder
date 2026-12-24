@@ -96,3 +96,7 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 /* US 8.2 Part 2 - provider travel status */
 .travelling{background:#dbeafe;color:#1e40af}.arrived{background:#d9f2df;color:var(--green)}
 .tracking-state{margin:12px 0 0}
+
+/* US 8.2 Part 3 - live location sharing note */
+.tracking-live .muted{margin:4px 0 0;font-size:13px}
+[data-track-status]{font-size:14px}

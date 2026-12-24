@@ -4,7 +4,7 @@ the provider's latest position and the customer's destination.
 This part only stores and reads data. The buttons, pages, map and ETA come in later parts.
 Raw parameterised SQL only (no ORM)."""
 import math
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pymysql
 
@@ -13,6 +13,7 @@ from .cancellation_policy import CancellationPolicy
 
 
 class TrackingModel(BaseModel):
+    MIN_INTERVAL = timedelta(seconds=2)     # US 8.2 Part 3: at most one saved position per 2 seconds
     TRAVELLING = 'travelling'
     ARRIVED = 'arrived'
     STOPPED = 'stopped'
@@ -163,6 +164,43 @@ class TrackingModel(BaseModel):
                             'location_updated_at=%s WHERE booking_id=%s',
                             (latitude, longitude, self._stamp(moment), booking_id))
         return True
+
+    # US 8.2 Part 3 - the provider's browser sends its position.
+    def record_for_provider(self, booking_id, provider_user_id, latitude, longitude, now=None):
+        """Save the provider's latest position for their own travelling booking.
+        Returns 'saved', 'invalid', 'missing', 'stopped' or 'too_fast'."""
+        try:
+            latitude, longitude = self.parse_coordinates(latitude, longitude)
+        except ValueError:
+            return 'invalid'
+        now = now or datetime.now()
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT t.status AS tracking_status, t.location_updated_at, b.status AS booking_status '
+                'FROM booking_tracking t JOIN bookings b ON b.id=t.booking_id '
+                'JOIN providers p ON p.id=b.provider_id '
+                'WHERE t.booking_id=%s AND p.user_id=%s FOR UPDATE OF t',
+                (booking_id, provider_user_id), one=True)
+            if not row:
+                return 'missing'
+            if row['tracking_status'] != self.TRAVELLING or row['booking_status'] != 'confirmed':
+                return 'stopped'
+            last = self._moment(row['location_updated_at'])
+            if last and timedelta(0) <= now - last < self.MIN_INTERVAL:
+                return 'too_fast'
+            self.db.execute('UPDATE booking_tracking SET provider_lat=%s, provider_lng=%s, '
+                            'location_updated_at=%s WHERE booking_id=%s',
+                            (latitude, longitude, self._stamp(now), booking_id))
+        return 'saved'
+
+    @staticmethod
+    def _moment(value):
+        if isinstance(value, str):
+            try:
+                return datetime.strptime(value[:19], '%Y-%m-%d %H:%M:%S')
+            except ValueError:
+                return None
+        return value
 
     def arrive(self, booking_id, moment=None):
         return self._finish(booking_id, self.ARRIVED, moment)

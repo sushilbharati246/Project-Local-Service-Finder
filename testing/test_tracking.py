@@ -1,4 +1,5 @@
 """US 8.2 Part 1. Test provider tracking storage."""
+import re
 import sqlite3
 import unittest
 from contextlib import contextmanager
@@ -27,7 +28,7 @@ class SqliteDb:
 
     @staticmethod
     def _sql(sql):
-        return sql.replace('%s', '?').replace(' FOR UPDATE', '')
+        return re.sub(r' FOR UPDATE( OF \w+)?', '', sql.replace('%s', '?'))
 
     def query(self, sql, args=(), one=False):
         rows = [dict(r) for r in self.con.execute(self._sql(sql), args).fetchall()]
