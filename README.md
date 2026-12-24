@@ -67,11 +67,32 @@ test_week3.py
 
 `BookingModel` inherits `BaseModel`; `BookingController` owns model instances; `booking_bp` registers routes. `Database` encapsulates the connection and provides a transaction context manager. Existing session checks, notification model, CSRF protection and shared layout are reused. SQL queries are parameterized. The original Week 1 admin and Week 2 provider pages remain; provider login now goes to Incoming Requests. Fixed an existing date-format expression on the review template so MySQL datetime values can render.
 
+## 5A. Week 1 — US 1.2 Create Provider Profile
+
+- The login page includes a **Register as a provider** link.
+- `/provider/register` creates a provider account and profile with name, email, password, category, experience, location and phone.
+- Providers can add one or more services with descriptions and prices during registration.
+- The user and provider rows plus initial services are inserted in one MySQL transaction using parameterized PyMySQL statements.
+- New profiles start with `verification_status = 'pending'`; they are not shown in the public provider directory until admin approval.
+- Signed-in providers can use **My Provider Profile** or `/provider/profile/edit` to update their details and add, edit or remove services.
+- No ID/certificate upload is included here because that is the separate US 1.3 story.
+- No ORM, SQLAlchemy, SQLite, Sequelize or Prisma is used.
+
+## 5B. US 1.2 manual test
+
+1. Open `/login` and select **Register as a provider**.
+2. Submit a new account with valid details and at least one service.
+3. Confirm the success message and sign in using the new email/password.
+4. Confirm the provider is not listed publicly while pending.
+5. Open **My Provider Profile** and update the category, experience, location, phone or name.
+6. Add a service, edit an existing service and remove a service; save and reload to confirm persistence.
+7. Sign in as admin and verify the new provider appears with Pending status. Approval still follows the existing document-verification flow (US 1.3).
+
 ## 6. Scope and verification
 
 A basic request-creation form and customer status page are included to exercise US 5.2 because the original project did not have a booking feature. This is not full US 5.1 (availability calendar, slot-conflict checks and multiple photo uploads), US 5.5 (upcoming/past tabs and book again), US 5.6 (job completion) or messaging. The existing Message button belongs to a separate story. Notifications are in-app, not SMS/email. Status is committed immediately, and open customer screens refresh within about 3 seconds, not WebSocket push.
 
-Run `python -m unittest -v test_week3` after installing dependencies for mocked route tests. Run the demonstration above against your MySQL server for real integration verification. Python syntax, Jinja template compilation and JavaScript syntax were checked in the build environment. Flask/PyMySQL and a MySQL server were not available there, so runtime tests and SQL execution have not been verified. Use demo credentials only locally; not a production deployment.
+Run `python -m unittest -v testing.test_provider_profile_us12` for US 1.2 validation tests, and `python -m unittest -v test_week3` for the Week 3 mocked route tests. Run the demonstration above against your MySQL server for real integration verification. Python syntax, Jinja template compilation and JavaScript syntax were checked in the build environment. Flask/PyMySQL and a MySQL server were not available there, so runtime tests and SQL execution have not been verified. Use demo credentials only locally; not a production deployment.
 
 
 ## 7. Persistent login update

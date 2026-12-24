@@ -1,3 +1,4 @@
+
 from flask import Blueprint
 from app.controllers.auth_controller import login_required
 from app.controllers.booking_controller import BookingController
@@ -9,7 +10,9 @@ c = BookingController()
 management = BookingManagementController()
 availability = RescheduleAvailabilityController()
 tracking = TrackingController()
+
 booking_bp = Blueprint('booking', __name__)
+
 booking_bp.add_url_rule('/book/<int:provider_id>', endpoint='book', view_func=login_required('user')(c.book), methods=['GET', 'POST'])
 booking_bp.add_url_rule('/provider/requests', endpoint='incoming', view_func=login_required('provider')(c.incoming))
 booking_bp.add_url_rule('/provider/requests/<int:booking_id>/decision', endpoint='decide', view_func=login_required('provider')(c.decide), methods=['POST'])

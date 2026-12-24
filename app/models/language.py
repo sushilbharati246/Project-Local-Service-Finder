@@ -1,3 +1,4 @@
+
 """US 10.2 Part 2: English/Nepali display catalog (no database changes)."""
 import re
 
@@ -114,12 +115,14 @@ class LanguageCatalog:
         'Your requests have changed.': 'तपाईंका अनुरोधहरू परिवर्तन भएका छन्।',
         'Refresh requests': 'अनुरोध अद्यावधिक गर्नुहोस्',
         'Booking details': 'बुकिङ विवरण',
+
         # US 5.3 — booking management.
         # US 5.3 Part 8
         'Cancel booking': 'बुकिङ रद्द गर्नुहोस्',
         'Review the appointment and cancellation reason again.': 'कृपया सेवाको समय र रद्द गर्ने कारण फेरि जाँच्नुहोस्।',
         'This appointment changed. Review it before cancelling.': 'यो बुकिङ परिवर्तन भएको छ। रद्द गर्नुअघि फेरि जाँच्नुहोस्।',
         'Changes are only available for future pending or confirmed bookings.': 'आगामी सेवाका लागि प्रतीक्षामा रहेका वा पुष्टि भएका बुकिङ मात्र परिवर्तन गर्न सकिन्छ।',
+
         # US 5.3 Part 7
         'Confirm reschedule': 'समय परिवर्तन पुष्टि गर्नुहोस्',
         'Confirm to save the new time and notify your provider.': 'नयाँ समय सुरक्षित गर्न र सेवा प्रदायकलाई सूचना पठाउन पुष्टि गर्नुहोस्।',
@@ -132,6 +135,7 @@ class LanguageCatalog:
         '{reference}: Your appointment was moved from {old} to {new}. Service: {service}': '{reference}: तपाईंको सेवाको समय {old} बाट {new} मा सारिएको छ। सेवा: {service}',
         'Could not verify the change. Check My Bookings before trying again.': 'परिवर्तन पुष्टि गर्न सकिएन। फेरि प्रयास गर्नुअघि मेरा बुकिङहरू हेर्नुहोस्।',
         'This provider, service or time is unavailable. Please check your selection.': 'यो सेवा प्रदायक, सेवा वा समय उपलब्ध छैन। कृपया आफ्नो छनोट जाँच्नुहोस्।',
+
         # US 5.3 Part 6 — select and preview a new appointment.
         'Choose one available time.': 'उपलब्ध समयमध्ये एउटा छान्नुहोस्।',
         'That time is no longer available. Choose another time.': 'यो समय अब उपलब्ध छैन। अर्को समय छान्नुहोस्।',
@@ -142,11 +146,13 @@ class LanguageCatalog:
         'Keep current appointment': 'हालकै समय कायम राख्नुहोस्',
         'Your current booking stays the same. The proposed time has not been reserved.': 'तपाईंको हालको बुकिङ यथावत् छ। प्रस्तावित समय आरक्षित गरिएको छैन।',
         'Check availability again': 'उपलब्धता फेरि जाँच्नुहोस्',
+
         # US 5.3 Part 5 — conflict-checked availability.
         'Available rescheduling times': 'बुकिङको समय बदल्न उपलब्ध समयहरू',
         'Only future published times without a pending or confirmed booking are shown. Availability may change.': 'प्रतीक्षामा रहेको वा पुष्टि भएको बुकिङ नभएका भविष्यका प्रकाशित समयहरू मात्र देखाइन्छन्। उपलब्धता बदलिन सक्छ।',
         'No available rescheduling times. Please check again later.': 'बुकिङको समय बदल्न कुनै समय उपलब्ध छैन। कृपया पछि फेरि हेर्नुहोस्।',
         'Review available times for your service provider.': 'तपाईंका सेवा प्रदायकका उपलब्ध समयहरू हेर्नुहोस्।',
+
         # US 5.3 Part 4 — provider-published rescheduling times.
         'Rescheduling times': 'बुकिङको नयाँ समय',
         'Publish a rescheduling time': 'बुकिङको नयाँ समय उपलब्ध गराउनुहोस्',
@@ -168,6 +174,7 @@ class LanguageCatalog:
         'Provider-published times': 'सेवा प्रदायकले उपलब्ध गराएका समयहरू',
         'These are published times, not confirmed free slots. Booking conflicts will be checked before rescheduling becomes available.': 'यी प्रकाशित समयहरू हुन्, खाली भएको पुष्टि भएका समय होइनन्। समय परिवर्तन गर्नुअघि अन्य बुकिङसँग जुधे नजुधेको जाँच गरिनेछ।',
         'Your booking remains unchanged.': 'तपाईंको बुकिङ परिवर्तन भएको छैन।',
+
         # US 5.3 Part 3 — cancellation result and provider notification.
         'cancelled': 'रद्द भएको',
         'Cancelled at': 'रद्द गरिएको समय',
@@ -178,6 +185,7 @@ class LanguageCatalog:
         'Booking cancelled. The provider has been notified.': 'बुकिङ रद्द भएको छ। सेवा प्रदायकलाई सूचना पठाइएको छ।',
         'Booking cancelled': 'बुकिङ रद्द भयो',
         '{reference}: The customer cancelled this booking. See Incoming Requests for details.': '{reference}: ग्राहकले यो बुकिङ रद्द गरेका छन्। विवरणका लागि आएका अनुरोधहरू हेर्नुहोस्।',
+
         # US 5.3 Part 2 — cancellation policy preview.
         'Cancellation policy': 'बुकिङ रद्द गर्ने नियम',
         'Only pending or confirmed bookings can be cancelled.': 'प्रतीक्षामा रहेका वा पुष्टि भएका बुकिङ मात्र रद्द गर्न सकिन्छ।',
@@ -203,6 +211,8 @@ class LanguageCatalog:
         'Decline request': 'अनुरोध अस्वीकार गर्नुहोस्',
         'Reason for declining (required)': 'अस्वीकार गर्नुको कारण (अनिवार्य)',
         'Confirm decline': 'अस्वीकृति पुष्टि गर्नुहोस्',
+
+        # Travel tracking
         'Start travelling': 'यात्रा सुरु गर्नुहोस्',
         'On the way': 'बाटोमा',
         'Arrived': 'आइपुग्नुभयो',
@@ -224,7 +234,7 @@ class LanguageCatalog:
         "Waiting for the provider's location…": 'सेवा प्रदायकको स्थान पर्खँदै…',
         'Your provider is on the way.': 'तपाईंको सेवा प्रदायक बाटोमा हुनुहुन्छ।',
         'Your provider has arrived. Tracking has stopped.': 'तपाईंको सेवा प्रदायक आइपुग्नुभयो। ट्र्याकिङ रोकियो।',
-        'Tracking has ended for this booking.': 'यो बुकिङका लागि ट्र्याकिङ समाप्त भयो।',
+        'Tracking has ended for this booking.': 'यो बुकिङका लागि ट्र्याकिङ समाप्त भएको छ।',
         'Last location update:': 'स्थानको पछिल्लो अद्यावधिक:',
         's ago': 'सेकेन्ड अघि',
         "The provider's location has not updated for a while.": 'सेवा प्रदायकको स्थान केही समयदेखि अद्यावधिक भएको छैन।',
@@ -300,14 +310,21 @@ class LanguageCatalog:
         'Booking rescheduling': 'बुकिङको समय परिवर्तन',
         'When an appointment time is moved.': 'सेवाको समय सारिँदा।',
         'Booking cancellations': 'बुकिङ रद्द',
+        'When a booking is cancelled.': 'बुकिङ रद्द हुँदा।',
+
+        # Booking reminders
         'Booking reminders': 'बुकिङ सम्झना',
         'Automatic reminders before your appointments.': 'तपाईंका सेवा सुरु हुनुअघि स्वचालित सम्झना।',
         'Booking reminder': 'बुकिङ सम्झना',
-        '{reference}: Reminder: your appointment starts within 24 hours, on {date} at {time}. Service: {service}': '{reference}: सम्झना: तपाईंको सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
-        '{reference}: Reminder: an appointment starts within 24 hours, on {date} at {time}. Service: {service}': '{reference}: सम्झना: एउटा सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
-        '{reference}: Reminder: your appointment starts within 1 hour, on {date} at {time}. Service: {service}': '{reference}: सम्झना: तपाईंको सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
-        '{reference}: Reminder: an appointment starts within 1 hour, on {date} at {time}. Service: {service}': '{reference}: सम्झना: एउटा सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
-        'When a booking is cancelled.': 'बुकिङ रद्द हुँदा।',
+        '{reference}: Reminder: your appointment starts within 24 hours, on {date} at {time}. Service: {service}':
+            '{reference}: सम्झना: तपाईंको सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+        '{reference}: Reminder: an appointment starts within 24 hours, on {date} at {time}. Service: {service}':
+            '{reference}: सम्झना: एउटा सेवा २४ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+        '{reference}: Reminder: your appointment starts within 1 hour, on {date} at {time}. Service: {service}':
+            '{reference}: सम्झना: तपाईंको सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+        '{reference}: Reminder: an appointment starts within 1 hour, on {date} at {time}. Service: {service}':
+            '{reference}: सम्झना: एउटा सेवा १ घण्टाभित्र, {date} मा {time} बजे सुरु हुँदैछ। सेवा: {service}',
+
         'Account and verification notices are always on.': 'खाता र प्रमाणीकरणसम्बन्धी सूचनाहरू सधैं खुला रहन्छन्।',
         'Turning a category off stops new alerts of that kind. Alerts you already have stay in your list.': 'कुनै श्रेणी बन्द गर्दा त्यस प्रकारका नयाँ अलर्ट आउँदैनन्। पहिले आइसकेका अलर्ट सूचीमै रहन्छन्।',
         'Save notification settings': 'सूचना सेटिङ सुरक्षित गर्नुहोस्',

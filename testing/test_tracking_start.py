@@ -1,5 +1,4 @@
 """US 8.2 Part 2. Test that a provider can start travelling to a confirmed booking."""
-import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
@@ -10,40 +9,15 @@ from app.models.booking import BookingModel
 from app.models.language import LanguageCatalog
 from app.models.tracking import TrackingModel
 from testing.test_booking_cancellation import booking_record
-from testing.test_tracking import SqliteDb as TrackingDb
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 15, 7, 0, 0)
 TODAY = date(2030, 1, 15)
 
 
-class SqliteDb(TrackingDb):
-    def __init__(self):
-        super().__init__()
-        self.con.executescript('''
-            CREATE TABLE providers (id INTEGER PRIMARY KEY, user_id INT);
-            CREATE TABLE bookings (id INTEGER PRIMARY KEY, provider_id INT, status TEXT,
-                service_date TEXT, service_time TEXT, customer_id INT DEFAULT 2,
-                reference TEXT, service_name TEXT DEFAULT 'Cleaning');
-            CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INT, title TEXT,
-                message TEXT, is_read INT DEFAULT 0, created_at TEXT);
-            CREATE TABLE notification_preferences (user_id INT, category TEXT, enabled INT, updated_at TEXT,
-                PRIMARY KEY (user_id, category));
-            INSERT INTO providers VALUES (3, 8), (4, 9);''')
-
-    def book(self, booking_id, status='confirmed', day=TODAY, clock='09:30:00', provider_id=3):
-        self.con.execute('INSERT INTO bookings (id, provider_id, status, service_date, service_time, reference) '
-                         'VALUES (?,?,?,?,?,?)', (booking_id, provider_id, status, f'{day}', clock, f'LSF-T-{booking_id}'))
-
-    def alerts(self, user_id=None):
-        sql = 'SELECT user_id, title, message FROM notifications'
-        return self.query(sql + (' WHERE user_id=%s ORDER BY id' if user_id else ' ORDER BY id'),
-                          (user_id,) if user_id else ())
-
-
 class StartTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -121,8 +95,7 @@ class StartTests(unittest.TestCase):
 
 class AnnotateTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -153,8 +126,7 @@ class RouteTests(unittest.TestCase):
     def setUp(self):
         from app import create_app
         from app.models.user import UserModel
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         today = date.today()
         self.db.book(11, day=today)
         self.db.book(12, status='pending', day=today)

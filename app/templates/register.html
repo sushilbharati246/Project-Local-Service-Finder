@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<section class="section auth">
+    <div class="container auth-wrap">
+        <div class="auth-side">
+            <p class="eyebrow">Join for free</p>
+            <h1 class="page-title">Create your account</h1>
+            <p class="lead">You decide what we may do with your data, and you can change your mind at any time.</p>
+            <ul class="check-list">
+                <li>Phone number is optional and stored encrypted</li>
+                <li>Location is off unless you allow it</li>
+                <li>Delete your account and data from Settings</li>
+            </ul>
+        </div>
+
+        <form class="card form" method="post" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="field">
+                <span>Full name</span>
+                <input class="input" type="text" name="name" value="{{ name or '' }}" maxlength="100" autocomplete="name" required>
+            </label>
+            <label class="field">
+                <span>Email</span>
+                <input class="input" type="email" name="email" value="{{ email or '' }}" maxlength="150" autocomplete="email" required>
+            </label>
+            <label class="field">
+                <span>Phone <small>(optional · stored encrypted)</small></span>
+                <input class="input" type="tel" name="phone" value="{{ phone or '' }}" maxlength="18" autocomplete="tel" placeholder="+977 98XXXXXXXX">
+            </label>
+            <label class="field">
+                <span>Password</span>
+                <div class="input-group">
+                    <input class="input" type="password" name="password" id="password" autocomplete="new-password" required>
+                    <button class="input-btn" type="button" data-toggle-password>Show</button>
+                </div>
+                <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
+                <ul class="rules" id="rules">
+                    <li data-rule="length">8+ characters</li>
+                    <li data-rule="letter">A letter</li>
+                    <li data-rule="number">A number</li>
+                </ul>
+            </label>
+            <label class="field">
+                <span>Confirm password</span>
+                <input class="input" type="password" name="confirm_password" id="confirmPassword" autocomplete="new-password" required>
+                <small class="hint" id="matchHint"></small>
+            </label>
+
+            <div class="consent-box">
+                <label class="check">
+                    <input type="checkbox" name="accept_privacy" required>
+                    <span>I have read and accept the <a href="{{ url_for('privacy.policy') }}" target="_blank" rel="noopener">Privacy Policy</a>. <em>(required)</em></span>
+                </label>
+                <label class="check">
+                    <input type="checkbox" name="allow_location" {{ 'checked' if allow_location }}>
+                    <span>Allow Local Service Finder to use my location to show nearby providers, only when I tap “Use my location”. <em>(optional)</em></span>
+                </label>
+            </div>
+
+            <button class="btn btn-primary btn-block" type="submit">Create account</button>
+            <p class="muted center">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+        </form>
+    </div>
+</section>
+{% endblock %}

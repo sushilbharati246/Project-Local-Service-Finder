@@ -10,5 +10,6 @@
     <input id="password" name="password" type="password" required>
     <p><button class="btn" type="submit">{{ tr('Log in') }}</button></p>
   </form>
+  <p class="muted">{{ tr('Want to offer services?') }} <a href="{{ url_for('provider_profile.register') }}">{{ tr('Register as a provider') }}</a></p>
 </div>
 {% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow">
+        <p class="eyebrow">About the project</p>
+        <h1 class="page-title">One place for reliable local services</h1>
+        <p class="lead">Local Service Finder helps people quickly find, compare and contact trusted service providers near them, and helps small local businesses reach more customers.</p>
+
+        <div class="grid grid-2 gap-top">
+            <article class="card">
+                <h3>Our aim</h3>
+                <p>To build a system that helps users find, connect with and access reliable local service providers based on their needs and location.</p>
+            </article>
+            <article class="card">
+                <h3>Our promise</h3>
+                <p>We collect only the data we need, protect it with encryption, ask before using your location, and let you delete everything whenever you want.</p>
+            </article>
+        </div>
+
+        <h2 class="section-title gap-top">How a request works</h2>
+        <ol class="steps">
+            <li><b>Search</b><span>Pick a service category and area.</span></li>
+            <li><b>Compare</b><span>See provider details, ratings and reviews.</span></li>
+            <li><b>Connect</b><span>Contact the provider or request a booking.</span></li>
+        </ol>
+    </div>
+</section>
+{% endblock %}

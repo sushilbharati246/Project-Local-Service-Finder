@@ -9,7 +9,7 @@ from app.models.language import LanguageCatalog
 from app.models.static_assets import StaticAssets
 from app.models.tracking import TrackingModel
 from testing.test_booking_cancellation import booking_record
-from testing.test_tracking_start import SqliteDb
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 15, 8, 0, 0)
 STATIC = Path(__file__).resolve().parent.parent / 'app' / 'static'
@@ -17,15 +17,14 @@ STATIC = Path(__file__).resolve().parent.parent / 'app' / 'static'
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.model = TrackingModel()
         self.db.book(1)                                  # customer 2, provider user 8
         self.db.book(2, provider_id=4)
-        self.db.con.execute('UPDATE bookings SET customer_id=5 WHERE id=2')
+        self.db.update('bookings', {'id': 2}, customer_id=5)
 
 
 class SnapshotTests(Base):
@@ -56,7 +55,7 @@ class SnapshotTests(Base):
     def test_cancelled_booking_hides_the_position(self):
         self.model.start_for_provider(1, 8, NOW)
         self.model.record_for_provider(1, 8, 27.7, 85.3, NOW + timedelta(seconds=3))
-        self.db.con.execute("UPDATE bookings SET status='cancelled' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='cancelled')
         snap = self.model.snapshot_for_customer(1, 2, NOW)
         self.assertEqual((snap['status'], snap['latitude'], snap['longitude']), ('stopped', None, None))
 
@@ -102,7 +101,7 @@ class DestinationTests(Base):
 class RouteTests(Base):
     def setUp(self):
         super().setUp()
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=1', (date.today().isoformat(),))
+        self.db.update('bookings', {'id': 1}, service_date=date.today().isoformat())
         from app import create_app
         from app.models.user import UserModel
         patcher = patch.object(UserModel, 'get_by_id', return_value=dict(id=2, role='user', status='active'))

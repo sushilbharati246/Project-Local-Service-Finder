@@ -117,7 +117,7 @@ class SnapshotEtaTests(Base):
     def test_no_eta_for_a_cancelled_booking(self):
         self.model.set_destination(1, 27.7, 85.3, NOW)
         self.feed(27.8, 85.3, 3)
-        self.db.con.execute("UPDATE bookings SET status='cancelled' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='cancelled')
         self.assertIsNone(self.model.snapshot_for_customer(1, 2, NOW)['eta'])
 
     def test_the_other_customer_gets_nothing(self):
@@ -130,7 +130,7 @@ class RouteTests(Base):
         super().setUp()
         from app import create_app
         from app.models.user import UserModel
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=1', (date.today().isoformat(),))
+        self.db.update('bookings', {'id': 1}, service_date=date.today().isoformat())
         patcher = patch.object(UserModel, 'get_by_id', return_value=dict(id=2, role='user', status='active'))
         patcher.start()
         self.addCleanup(patcher.stop)

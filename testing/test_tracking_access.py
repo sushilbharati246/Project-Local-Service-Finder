@@ -61,7 +61,7 @@ class CustomerViewTests(Base):
                          ('unavailable', 'not_today', None, None))
 
     def test_unavailable_when_not_confirmed(self):
-        self.db.con.execute("UPDATE bookings SET status='pending' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='pending')
         self.assertEqual((self.snap()['status'], self.snap()['reason']), ('unavailable', 'not_confirmed'))
 
     def test_destination_hidden_when_unavailable(self):
@@ -81,7 +81,7 @@ class CustomerViewTests(Base):
 
     def test_cancelled_trip_is_stopped_with_a_reason(self):
         self.model.start_for_provider(1, 8, NOW)
-        self.db.con.execute("UPDATE bookings SET status='cancelled' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='cancelled')
         snap = self.snap()
         self.assertEqual((snap['status'], snap['reason'], snap['latitude']), ('stopped', 'not_confirmed', None))
 
@@ -96,7 +96,7 @@ class DestinationRuleTests(Base):
         self.assertEqual(self.save(), 'saved')
 
     def test_not_confirmed_comes_first(self):
-        self.db.con.execute("UPDATE bookings SET status='pending' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='pending')
         self.assertEqual(self.save(NOW + timedelta(days=1)), 'not_confirmed')
 
     def test_a_running_trip_may_still_set_the_pin_after_midnight(self):
@@ -107,7 +107,7 @@ class DestinationRuleTests(Base):
 class ProviderStartRuleTests(Base):
     def test_start_uses_the_same_policy(self):
         self.assertEqual(self.model.start_for_provider(1, 8, NOW + timedelta(days=1)), 'not_today')
-        self.db.con.execute("UPDATE bookings SET status='declined' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='declined')
         self.assertEqual(self.model.start_for_provider(1, 8, NOW), 'not_confirmed')
         self.assertIsNone(self.model.get(1))
 
@@ -168,9 +168,8 @@ class RouteTests(Base):
         super().setUp()
         from app import create_app
         from app.models.user import UserModel
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=1', (date.today().isoformat(),))
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=2',
-                            ((date.today() + timedelta(days=3)).isoformat(),))
+        self.db.update('bookings', {'id': 1}, service_date=date.today().isoformat())
+        self.db.update('bookings', {'id': 2}, service_date=(date.today() + timedelta(days=3)).isoformat())
         patcher = patch.object(UserModel, 'get_by_id', return_value=dict(id=2, role='user', status='active'))
         self.user = patcher.start()
         self.addCleanup(patcher.stop)
@@ -179,12 +178,12 @@ class RouteTests(Base):
             session.update(user_id=2, role='user', csrf='token')
 
     def test_feed_says_unavailable_for_another_day(self):
-        self.db.con.execute('UPDATE bookings SET customer_id=2 WHERE id=2')
+        self.db.update('bookings', {'id': 2}, customer_id=2)
         data = self.client.get('/my-bookings/2/tracking').get_json()
         self.assertEqual((data['status'], data['reason'], data['latitude']), ('unavailable', 'not_today', None))
 
     def test_destination_refused_for_another_day(self):
-        self.db.con.execute('UPDATE bookings SET customer_id=2 WHERE id=2')
+        self.db.update('bookings', {'id': 2}, customer_id=2)
         result = self.client.post('/my-bookings/2/destination',
                                   data=dict(csrf='token', latitude='27.7', longitude='85.3'))
         self.assertEqual((result.status_code, result.get_json()['error']),

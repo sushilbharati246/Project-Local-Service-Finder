@@ -1,54 +1,14 @@
 """US 8.2 Part 1. Test provider tracking storage."""
-import re
-import sqlite3
 import unittest
-from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import patch
 
 import pymysql
 
 from app.models.tracking import TrackingModel
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 15, 8, 0, 0)
-
-
-class SqliteDb:
-    """Runs the real statements in SQLite (checks the logic, not MySQL syntax)."""
-
-    def __init__(self):
-        self.con = sqlite3.connect(':memory:', isolation_level=None)
-        self.con.row_factory = sqlite3.Row
-        self.con.executescript('''
-            CREATE TABLE booking_tracking (booking_id INTEGER PRIMARY KEY, status TEXT NOT NULL,
-                started_at TEXT NOT NULL, ended_at TEXT, provider_lat REAL, provider_lng REAL,
-                location_updated_at TEXT);
-            CREATE TABLE booking_destinations (booking_id INTEGER PRIMARY KEY, latitude REAL NOT NULL,
-                longitude REAL NOT NULL, updated_at TEXT NOT NULL);''')
-
-    @staticmethod
-    def _sql(sql):
-        return re.sub(r' FOR UPDATE( OF \w+)?', '', sql.replace('%s', '?'))
-
-    def query(self, sql, args=(), one=False):
-        rows = [dict(r) for r in self.con.execute(self._sql(sql), args).fetchall()]
-        return (rows[0] if rows else None) if one else rows
-
-    def execute(self, sql, args=()):
-        try:
-            return self.con.execute(self._sql(sql), args).lastrowid
-        except sqlite3.IntegrityError as error:
-            raise pymysql.err.IntegrityError(1062, str(error))
-
-    @contextmanager
-    def transaction(self):
-        self.con.execute('BEGIN')
-        try:
-            yield
-            self.con.execute('COMMIT')
-        except BaseException:
-            self.con.execute('ROLLBACK')
-            raise
 
 
 class ParseTests(unittest.TestCase):
@@ -69,8 +29,7 @@ class ParseTests(unittest.TestCase):
 
 class TrackingFlowTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)

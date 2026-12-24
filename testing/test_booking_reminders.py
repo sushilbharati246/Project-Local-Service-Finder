@@ -1,7 +1,5 @@
 """US 8.1 Parts 7-8. Test automatic 24-hour and 1-hour booking reminders."""
-import sqlite3
 import unittest
-from contextlib import contextmanager
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
@@ -10,68 +8,26 @@ from app.models.booking_inbox import BookingInbox
 from app.models.language import LanguageCatalog
 from app.models.reminders import ReminderModel
 from app.scheduler import ReminderScheduler
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 14, 9, 0, 0)
 DAY, HOUR = ReminderModel.RULES
 
 
-class SqliteDb:
-    """Runs the real statements in SQLite (checks the logic, not MySQL syntax)."""
-
-    def __init__(self):
-        self.con = sqlite3.connect(':memory:', isolation_level=None)
-        self.con.create_function('TIMESTAMP', 2, lambda day, clock: f'{day} {clock}')
-        self.con.row_factory = sqlite3.Row
-        self.con.executescript('''
-            CREATE TABLE bookings (id INTEGER PRIMARY KEY, reference TEXT, customer_id INT, provider_id INT,
-                service_name TEXT, service_date TEXT, service_time TEXT, status TEXT);
-            CREATE TABLE providers (id INTEGER PRIMARY KEY, user_id INT);
-            CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INT, title TEXT,
-                message TEXT, is_read INT, created_at TEXT);
-            CREATE TABLE notification_preferences (user_id INT, category TEXT, enabled INT,
-                PRIMARY KEY (user_id, category));
-            CREATE TABLE booking_reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, booking_id INT NOT NULL,
-                kind TEXT NOT NULL, starts_at TEXT NOT NULL, sent_at TEXT NOT NULL,
-                UNIQUE (booking_id, kind, starts_at));
-            INSERT INTO providers VALUES (3, 8);''')
-
-    @staticmethod
-    def _sql(sql):
-        return sql.replace('%s', '?').replace('INSERT IGNORE', 'INSERT OR IGNORE').replace(' FOR UPDATE', '')
-
-    def query(self, sql, args=(), one=False):
-        cursor = self.con.execute(self._sql(sql), args)
-        rows = [dict(row) for row in cursor.fetchall()]
-        return (rows[0] if rows else None) if one else rows
-
-    def execute(self, sql, args=()):
-        cursor = self.con.execute(self._sql(sql), args)
-        return 0 if cursor.rowcount == 0 else cursor.lastrowid    # MySQL: 0 when IGNOREd
-
-    @contextmanager
-    def transaction(self):
-        self.con.execute('BEGIN')
-        try:
-            yield
-            self.con.execute('COMMIT')
-        except BaseException:
-            self.con.execute('ROLLBACK')
-            raise
+class ReminderDb(FakeDb):
+    """The shared in-memory database with the booking helper the reminder tests use."""
 
     def book(self, booking_id, start, status='confirmed', service='Cleaning'):
-        self.con.execute('INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?)',
-                         (booking_id, f'LSF-T-{booking_id}', 2, 3, service,
-                          f'{start:%Y-%m-%d}', f'{start:%H:%M:%S}', status))
+        return super().book(booking_id, status=status, day=f'{start:%Y-%m-%d}', clock=f'{start:%H:%M:%S}',
+                            service=service)
 
     def alerts(self):
-        return [tuple(row) for row in self.con.execute(
-            'SELECT user_id, title, message FROM notifications ORDER BY id')]
+        return [(a['user_id'], a['title'], a['message']) for a in super().alerts()]
 
 
 class ReminderFlowTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = ReminderDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -117,7 +73,7 @@ class ReminderFlowTests(unittest.TestCase):
     def test_a_rescheduled_booking_is_reminded_again_for_the_new_time(self):
         self.db.book(1, NOW + timedelta(hours=20))
         self.model.send_due(NOW)
-        self.db.con.execute("UPDATE bookings SET service_date='2030-01-15', service_time='06:30:00'")
+        self.db.update('bookings', service_date='2030-01-15', service_time='06:30:00')
         self.model.send_due(NOW + timedelta(hours=1))
         messages = [a[2] for a in self.db.alerts()]
         self.assertEqual(len(messages), 4)
@@ -125,9 +81,9 @@ class ReminderFlowTests(unittest.TestCase):
 
     def test_booking_cancelled_or_moved_after_it_was_found_is_not_reminded(self):
         self.db.book(1, NOW + timedelta(hours=6))
-        self.db.con.execute("UPDATE bookings SET status='cancelled'")
+        self.db.update('bookings', status='cancelled')
         self.assertEqual(self.model._remind(1, NOW, DAY), 0)
-        self.db.con.execute("UPDATE bookings SET status='confirmed', service_date='2030-02-01'")
+        self.db.update('bookings', status='confirmed', service_date='2030-02-01')
         self.assertEqual(self.model._remind(1, NOW, DAY), 0)
         self.assertEqual(self.model._remind(99, NOW, DAY), 0)            # deleted
         self.assertEqual(self.db.alerts(), [])
@@ -159,7 +115,7 @@ class ReminderFlowTests(unittest.TestCase):
 
     def test_turned_off_reminders_are_skipped_for_that_account_only_and_not_retried(self):
         self.db.book(1, NOW + timedelta(hours=6))
-        self.db.con.execute("INSERT INTO notification_preferences VALUES (2, 'reminders', 0)")
+        self.db.prefer(2, 'reminders', 0)
         self.assertEqual(self.model.send_due(NOW), 1)
         self.model.send_due(NOW + timedelta(hours=1))
         self.assertEqual([a[0] for a in self.db.alerts()], [8])    # only the provider
@@ -167,7 +123,7 @@ class ReminderFlowTests(unittest.TestCase):
     def test_other_categories_turned_off_do_not_hide_reminders(self):
         self.db.book(1, NOW + timedelta(hours=6))
         for category in ('booking_requests', 'rescheduling', 'cancellations'):
-            self.db.con.execute('INSERT INTO notification_preferences VALUES (2, ?, 0)', (category,))
+            self.db.prefer(2, category, 0)
         self.model.send_due(NOW)
         self.assertEqual(len(self.db.alerts()), 2)
 
@@ -219,7 +175,7 @@ class ReminderFlowTests(unittest.TestCase):
     def test_no_hour_reminder_after_cancellation_or_for_unconfirmed_bookings(self):
         self.db.book(1, NOW + timedelta(hours=20))
         self.model.send_due(NOW)
-        self.db.con.execute("UPDATE bookings SET status='cancelled'")
+        self.db.update('bookings', status='cancelled')
         self.assertEqual(self.model.send_due(NOW + timedelta(hours=19, minutes=30)), 0)
         self.db.book(2, NOW + timedelta(minutes=30), status='pending')
         self.db.book(3, NOW + timedelta(minutes=30), status='declined')
@@ -231,7 +187,7 @@ class ReminderFlowTests(unittest.TestCase):
         self.model.send_due(NOW)
         self.model.send_due(NOW + timedelta(hours=19, minutes=30))
         self.assertEqual(len(self.kinds()), 2)
-        self.db.con.execute("UPDATE bookings SET service_date='2030-01-16', service_time='02:00:00'")
+        self.db.update('bookings', service_date='2030-01-16', service_time='02:00:00')
         now = NOW + timedelta(hours=19, minutes=40)                  # new time is 2030-01-16 02:00, 21h20m away
         self.assertEqual(self.model.send_due(now), 1)                # 24-hour reminder for the new time
         self.assertEqual(self.model.send_due(now + timedelta(hours=20, minutes=50)), 1)   # then the 1-hour one, 30 min before
@@ -240,7 +196,7 @@ class ReminderFlowTests(unittest.TestCase):
 
     def test_hour_reminder_respects_the_reminders_setting_and_is_not_retried(self):
         self.db.book(1, NOW + timedelta(minutes=40))
-        self.db.con.execute("INSERT INTO notification_preferences VALUES (8, 'reminders', 0)")
+        self.db.prefer(8, 'reminders', 0)
         self.assertEqual(self.model.send_due(NOW), 1)
         self.model.send_due(NOW + timedelta(minutes=5))
         self.assertEqual([a[0] for a in self.db.alerts()], [2])      # the provider turned them off
@@ -335,7 +291,7 @@ class ReminderMessageTests(unittest.TestCase):
                                      service_name='Cleaning', service_date=NOW.date() + timedelta(days=1),
                                      service_time=timedelta(hours=8, minutes=15)), dict(user_id=8)]
         db.execute.return_value = 5
-        db.transaction = SqliteDb.transaction.__get__(SimpleNamespace(con=Mock()))
+        db.transaction = FakeDb().transaction
         with patch('app.models.base_model.get_db', return_value=db):
             self.assertEqual(ReminderModel()._remind(1, NOW, DAY), 1)
         self.assertIn('on 2030-01-15 at 08:15', db.execute.call_args_list[-1].args[1][2])

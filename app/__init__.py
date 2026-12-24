@@ -19,6 +19,7 @@ def create_app(config_overrides=None):
     from app.controllers.admin_controller import csrf_token
     from app.routes.admin_routes import admin_bp
     from app.routes.provider_routes import profile_bp
+    from app.routes.provider_registration_routes import provider_profile_bp
     from app.routes.auth_routes import user_bp
 
     from app.routes.booking_routes import booking_bp
@@ -28,6 +29,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(profile_bp)
+    app.register_blueprint(provider_profile_bp)
     app.register_blueprint(booking_bp)
     app.register_blueprint(settings_bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -56,10 +58,4 @@ def create_app(config_overrides=None):
 
     for code in (400, 403, 404, 500):
         app.register_error_handler(code, show_error)
-
-    from app.scheduler import ReminderScheduler
-    # US 8.1 Part 7: sends due booking reminders. LSF_REMINDERS=0 turns the checker off.
-    app.config.setdefault("REMINDERS_ENABLED", os.getenv("LSF_REMINDERS", "1") == "1")
-    app.config.setdefault("REMINDER_INTERVAL_SECONDS", int(os.getenv("LSF_REMINDER_INTERVAL", "60")))
-    ReminderScheduler.start_for(app)
     return app

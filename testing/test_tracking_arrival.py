@@ -109,9 +109,9 @@ class RouteTests(Base):
         super().setUp()
         from app import create_app
         from app.models.user import UserModel
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=1', (date.today().isoformat(),))
+        self.db.update('bookings', {'id': 1}, service_date=date.today().isoformat())
         self.model.start_for_provider(1, 8)
-        self.db.con.execute("UPDATE booking_tracking SET location_updated_at='2000-01-01 00:00:00'")
+        self.db.update('booking_tracking', location_updated_at='2000-01-01 00:00:00')
         patcher = patch.object(UserModel, 'get_by_id', return_value=dict(id=8, role='provider', status='active'))
         self.user = patcher.start()
         self.addCleanup(patcher.stop)

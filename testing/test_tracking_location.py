@@ -10,7 +10,7 @@ from app.models.language import LanguageCatalog
 from app.models.static_assets import StaticAssets
 from app.models.tracking import TrackingModel
 from testing.test_booking_cancellation import booking_record
-from testing.test_tracking_start import SqliteDb
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 15, 8, 0, 0)
 LATER = NOW + timedelta(seconds=5)
@@ -18,8 +18,7 @@ LATER = NOW + timedelta(seconds=5)
 
 class RecordTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -61,7 +60,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(self.send(), 'stopped')
 
     def test_cancelled_booking_refuses_positions(self):
-        self.db.con.execute("UPDATE bookings SET status='cancelled' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='cancelled')
         self.assertEqual(self.send(), 'stopped')
 
     def test_rate_limit(self):
@@ -93,8 +92,7 @@ class RouteTests(unittest.TestCase):
     def setUp(self):
         from app import create_app
         from app.models.user import UserModel
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         self.db.book(11, day=date.today())
         self.db.book(12, day=date.today())
         for patcher in (patch('app.models.base_model.get_db', return_value=self.db),
@@ -107,7 +105,7 @@ class RouteTests(unittest.TestCase):
             session.update(user_id=8, role='provider', csrf='token')
         TrackingModel().start_for_provider(11, 8)
         # Pretend the previous position was sent a while ago so the first request is not "too fast".
-        self.db.con.execute("UPDATE booking_tracking SET location_updated_at='2000-01-01 00:00:00'")
+        self.db.update('booking_tracking', location_updated_at='2000-01-01 00:00:00')
 
     def post(self, booking_id=11, **fields):
         data = dict(csrf='token', latitude='27.7172', longitude='85.3240')

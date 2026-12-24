@@ -17,6 +17,7 @@
   {% else %}
     <a href="{{ url_for('profile.provider_list') }}">{{ tr('Find Providers') }}</a>
     {% if session.get('role') == 'provider' %}<a href="{{ url_for('booking.incoming') }}">{{ tr('Incoming Requests') }}</a>
+    <a href="{{ url_for('provider_profile.edit') }}">{{ tr('My Provider Profile') }}</a>
     <a href="{{ url_for('booking.reschedule_slots') }}">{{ tr('Rescheduling times') }}</a>{% endif %}
     {% if session.get('role') == 'user' %}<a href="{{ url_for('booking.my_bookings') }}">{{ tr('My Bookings') }}</a>{% endif %}
     {% if session.get('user_id') %}<a href="{{ url_for('user.notifications') }}">{{ tr('Notifications') }} <span id="notification-count" data-updates-url="{{ url_for('booking.updates') }}" hidden></span></a>{% endif %}

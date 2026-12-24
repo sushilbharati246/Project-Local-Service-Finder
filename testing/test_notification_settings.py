@@ -1,6 +1,5 @@
 """US 8.1 Part 6. Test notification category settings and delivery."""
 import re
-import sqlite3
 import unittest
 from unittest.mock import Mock, patch
 
@@ -12,6 +11,7 @@ from app.models.language import LanguageCatalog
 from app.models.notification_preferences import NotificationPreferences
 from app.models.provider import NotificationModel
 from app.models.user import UserModel
+from testing.fake_mysql import FakeDb
 
 
 class CategoryMappingTests(unittest.TestCase):
@@ -90,30 +90,24 @@ class DeliveryTests(unittest.TestCase):
 
 
 class DeliverySqlBehaviourTests(unittest.TestCase):
-    """Run the real statement text in SQLite to check the on/off logic (not MySQL syntax)."""
+    """Send alerts through the real statement text and the in-memory database to check the on/off logic.
+    (MySQL syntax is checked by running the SQL scripts in MySQL Workbench.)"""
 
     def setUp(self):
-        self.sql = sqlite3.connect(':memory:')
-        self.addCleanup(self.sql.close)
-        self.sql.executescript('''
-            CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INT, title TEXT,
-                message TEXT, is_read INT, created_at TEXT);
-            CREATE TABLE notification_preferences (user_id INT, category TEXT, enabled INT,
-                PRIMARY KEY (user_id, category));''')
+        self.db = FakeDb()
 
     def send(self, user_id, title, message='LSF-1: x'):
         category = NotificationPreferences.category_for(title)
-        statement = NotificationPreferences.delivery_sql(category).replace('%s', '?')
-        self.sql.execute(statement, (user_id, title, message, '2030-01-01 00:00:00'))
+        self.db.execute(NotificationPreferences.delivery_sql(category),
+                        (user_id, title, message, '2030-01-01 00:00:00'))
 
     def stored(self, user_id):
-        return [row[0] for row in self.sql.execute(
-            'SELECT title FROM notifications WHERE user_id=? ORDER BY id', (user_id,))]
+        return [row['title'] for row in self.db.alerts(user_id)]
 
     def test_default_on_and_only_the_chosen_category_and_account_are_muted(self):
         self.send(2, 'Booking cancelled')
-        self.sql.execute("INSERT INTO notification_preferences VALUES (2, 'cancellations', 0)")
-        self.sql.execute("INSERT INTO notification_preferences VALUES (2, 'rescheduling', 1)")
+        self.db.prefer(2, 'cancellations', 0)
+        self.db.prefer(2, 'rescheduling', 1)
         self.send(2, 'Booking cancelled')              # muted
         self.send(2, 'Booking rescheduled')            # explicitly on
         self.send(2, 'Booking accepted')               # no row: on
@@ -123,14 +117,15 @@ class DeliverySqlBehaviourTests(unittest.TestCase):
 
     def test_saved_values_are_kept_and_unread(self):
         self.send(2, 'Booking declined', 'LSF-1: Your request was declined. Reason: Busy')
-        row = self.sql.execute('SELECT user_id, title, message, is_read, created_at FROM notifications').fetchone()
-        self.assertEqual(row, (2, 'Booking declined', 'LSF-1: Your request was declined. Reason: Busy',
-                               0, '2030-01-01 00:00:00'))
+        row = self.db.rows('notifications')[0]
+        self.assertEqual((row['user_id'], row['title'], row['message'], row['is_read'], row['created_at']),
+                         (2, 'Booking declined', 'LSF-1: Your request was declined. Reason: Busy',
+                          0, '2030-01-01 00:00:00'))
 
     def test_turning_it_back_on_delivers_again(self):
-        self.sql.execute("INSERT INTO notification_preferences VALUES (2, 'cancellations', 0)")
+        self.db.prefer(2, 'cancellations', 0)
         self.send(2, 'Booking cancelled')
-        self.sql.execute("UPDATE notification_preferences SET enabled=1")
+        self.db.update('notification_preferences', enabled=1)
         self.send(2, 'Booking cancelled')
         self.assertEqual(self.stored(2), ['Booking cancelled'])
 

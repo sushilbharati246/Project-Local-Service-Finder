@@ -70,19 +70,19 @@ class AlertTests(Base):
         self.assertEqual(self.model.get(1)['status'], 'travelling')
 
     def test_category_off_skips_the_alert_but_not_the_trip(self):
-        self.db.con.execute("INSERT INTO notification_preferences VALUES (2, 'tracking', 0, 'x')")
+        self.db.prefer(2, 'tracking', 0)
         self.assertEqual(self.model.start_for_provider(1, 8, NOW), 'started')
         self.model.arrive_for_provider(1, 8, NOW)
         self.assertEqual(self.db.alerts(2), [])
         self.assertEqual(self.model.get(1)['status'], 'arrived')
 
     def test_other_categories_do_not_switch_tracking_off(self):
-        self.db.con.execute("INSERT INTO notification_preferences VALUES (2, 'reminders', 0, 'x')")
+        self.db.prefer(2, 'reminders', 0)
         self.model.start_for_provider(1, 8, NOW)
         self.assertEqual(len(self.db.alerts(2)), 1)
 
     def test_long_service_name_is_shortened_to_fit(self):
-        self.db.con.execute("UPDATE bookings SET service_name=? WHERE id=1", ('S' * 900,))
+        self.db.update('bookings', {'id': 1}, service_name='S' * 900)
         self.model.start_for_provider(1, 8, NOW)
         message = self.db.alerts(2)[0]['message']
         self.assertLessEqual(len(message), 500)
@@ -106,7 +106,7 @@ class Journey(Base):
         from app import create_app
         from app.models.user import UserModel
         self.today = date.today()
-        self.db.con.execute('UPDATE bookings SET service_date=? WHERE id=1', (self.today.isoformat(),))
+        self.db.update('bookings', {'id': 1}, service_date=self.today.isoformat())
         users = {2: dict(id=2, role='user', status='active'), 8: dict(id=8, role='provider', status='active')}
         patcher = patch.object(UserModel, 'get_by_id', side_effect=lambda uid: users[uid])
         patcher.start()
@@ -126,8 +126,8 @@ class Journey(Base):
         return self.client.get('/my-bookings/1/tracking').get_json()
 
     def clear_rate_limit(self):
-        self.db.con.execute("UPDATE booking_tracking SET location_updated_at='2000-01-01 00:00:00' "
-                            "WHERE provider_lat IS NOT NULL")
+        self.db.update('booking_tracking', lambda r: r['provider_lat'] is not None,
+                       location_updated_at='2000-01-01 00:00:00')
 
 
 class JourneyTests(Journey):
@@ -192,7 +192,7 @@ class JourneyTests(Journey):
         self.clear_rate_limit()
         self.post('/provider/requests/1/location', latitude='27.8', longitude='85.3')
         TrackingModel().end_for_cancellation(1)
-        self.db.con.execute("UPDATE bookings SET status='cancelled' WHERE id=1")
+        self.db.update('bookings', {'id': 1}, status='cancelled')
         self.sign_in(8)
         self.assertEqual(self.post('/provider/requests/1/location', latitude='27.8', longitude='85.3').status_code, 409)
         feed = self.feed()
