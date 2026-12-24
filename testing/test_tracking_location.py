@@ -116,7 +116,7 @@ class RouteTests(unittest.TestCase):
 
     def test_saved(self):
         result = self.post()
-        self.assertEqual((result.status_code, result.get_json()), (200, {'ok': True}))
+        self.assertEqual((result.status_code, result.get_json()), (200, {'ok': True, 'arrived': False}))
         self.assertEqual(result.headers['Cache-Control'], 'no-store')
         snap = TrackingModel().snapshot(11)
         self.assertEqual((snap['latitude'], snap['longitude']), (27.7172, 85.324))

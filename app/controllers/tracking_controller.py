@@ -14,6 +14,10 @@ class TrackingController:
         'not_today': ('Tracking can only be started on the day of the service.', 'error'),
         'already': ('Tracking has already started for this booking.', 'error'),
     }
+    _ARRIVED = {
+        'arrived': ('You have arrived. Tracking has stopped.', 'success'),
+        'stopped': ('Tracking is not active for this booking.', 'error'),
+    }
 
     def __init__(self):
         self.trackingmodel = TrackingModel()
@@ -28,8 +32,18 @@ class TrackingController:
         flash(message, category)
         return redirect(url_for('booking.incoming'))
 
+    # US 8.2 Part 6 - the provider presses "I've arrived".
+    def arrived(self, user, booking_id):
+        check_csrf()
+        result = self.trackingmodel.arrive_for_provider(booking_id, user['id'])
+        if result == 'missing':
+            abort(404)
+        message, category = self._ARRIVED[result]
+        flash(message, category)
+        return redirect(url_for('booking.incoming'))
+
     # US 8.2 Part 3 - receives the provider's browser position (a fetch POST, answered with JSON).
-    _LOCATION = {'saved': (200, None), 'invalid': (400, 'Invalid location.'),
+    _LOCATION = {'saved': (200, None), 'arrived': (200, None), 'invalid': (400, 'Invalid location.'),
                  'missing': (404, 'Tracking has not started.'), 'stopped': (409, 'Tracking has ended.'),
                  'too_fast': (429, 'Sending too often.')}
 
@@ -38,7 +52,8 @@ class TrackingController:
         result = self.trackingmodel.record_for_provider(
             booking_id, user['id'], request.form.get('latitude'), request.form.get('longitude'))
         status, error = self._LOCATION[result]
-        response = jsonify(ok=error is None) if error is None else jsonify(ok=False, error=error)
+        response = (jsonify(ok=True, arrived=result == 'arrived') if error is None
+                    else jsonify(ok=False, error=error))
         response.status_code = status
         response.headers['Cache-Control'] = 'no-store'
         return response

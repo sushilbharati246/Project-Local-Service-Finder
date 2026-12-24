@@ -104,7 +104,7 @@ class SnapshotEtaTests(Base):
         self.model.set_destination(1, 27.7, 85.3, NOW)
         far = self.feed(27.8, 85.3, 3)['eta']['minutes']
         near = self.feed(27.71, 85.3, 6)['eta']['minutes']
-        arrived_at_door = self.feed(27.7001, 85.3, 9)['eta']
+        arrived_at_door = self.feed(27.70036, 85.3, 9)['eta']       # about 40 m, still travelling
         self.assertGreater(far, near)
         self.assertTrue(arrived_at_door['arriving'])
 

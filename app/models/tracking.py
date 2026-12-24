@@ -14,6 +14,7 @@ from .cancellation_policy import CancellationPolicy
 
 
 class TrackingModel(BaseModel):
+    ARRIVAL_RADIUS_KM = 0.03    # US 8.2 Part 6: within 30 m of the destination counts as arrived
     MIN_INTERVAL = timedelta(seconds=2)     # US 8.2 Part 3: at most one saved position per 2 seconds
     TRAVELLING = 'travelling'
     ARRIVED = 'arrived'
@@ -169,7 +170,8 @@ class TrackingModel(BaseModel):
     # US 8.2 Part 3 - the provider's browser sends its position.
     def record_for_provider(self, booking_id, provider_user_id, latitude, longitude, now=None):
         """Save the provider's latest position for their own travelling booking.
-        Returns 'saved', 'invalid', 'missing', 'stopped' or 'too_fast'."""
+        Returns 'saved', 'arrived' (reached the destination), 'invalid', 'missing',
+        'stopped' or 'too_fast'."""
         try:
             latitude, longitude = self.parse_coordinates(latitude, longitude)
         except ValueError:
@@ -189,10 +191,36 @@ class TrackingModel(BaseModel):
             last = self._moment(row['location_updated_at'])
             if last and timedelta(0) <= now - last < self.MIN_INTERVAL:
                 return 'too_fast'
+            if self._at_destination(booking_id, latitude, longitude):
+                # US 8.2 Part 6: close enough to the destination, so tracking ends by itself.
+                self._end(booking_id, self.ARRIVED, now)
+                return 'arrived'
             self.db.execute('UPDATE booking_tracking SET provider_lat=%s, provider_lng=%s, '
                             'location_updated_at=%s WHERE booking_id=%s',
                             (latitude, longitude, self._stamp(now), booking_id))
         return 'saved'
+
+    def _at_destination(self, booking_id, latitude, longitude):
+        target = self.destination(booking_id)
+        return bool(target) and EtaCalculator.distance_km(
+            latitude, longitude, target['latitude'], target['longitude']) <= self.ARRIVAL_RADIUS_KM
+
+    # US 8.2 Part 6 - the provider presses "I've arrived".
+    def arrive_for_provider(self, booking_id, provider_user_id, now=None):
+        """End tracking for the provider's own travelling booking.
+        Returns 'arrived', 'missing' (not theirs, or never started) or 'stopped' (already ended)."""
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT t.status AS tracking_status FROM booking_tracking t '
+                'JOIN bookings b ON b.id=t.booking_id JOIN providers p ON p.id=b.provider_id '
+                'WHERE t.booking_id=%s AND p.user_id=%s FOR UPDATE OF t',
+                (booking_id, provider_user_id), one=True)
+            if not row:
+                return 'missing'
+            if row['tracking_status'] != self.TRAVELLING:
+                return 'stopped'
+            self._end(booking_id, self.ARRIVED, now)
+        return 'arrived'
 
     @staticmethod
     def _moment(value):
@@ -255,14 +283,18 @@ class TrackingModel(BaseModel):
         return self._finish(booking_id, self.STOPPED, moment)
 
     def _finish(self, booking_id, status, moment):
-        # Ends tracking and forgets the last position, so nothing stays visible afterwards.
         with self.db.transaction():
             if not self._locked_travelling(booking_id):
                 return False
-            self.db.execute('UPDATE booking_tracking SET status=%s, ended_at=%s, provider_lat=NULL, '
-                            'provider_lng=NULL, location_updated_at=NULL WHERE booking_id=%s',
-                            (status, self._stamp(moment), booking_id))
+            self._end(booking_id, status, moment)
         return True
+
+    def _end(self, booking_id, status, moment):
+        # Ends tracking and forgets the last position, so nothing stays visible afterwards.
+        # Runs inside the caller's transaction, on a row the caller has locked.
+        self.db.execute('UPDATE booking_tracking SET status=%s, ended_at=%s, provider_lat=NULL, '
+                        'provider_lng=NULL, location_updated_at=NULL WHERE booking_id=%s',
+                        (status, self._stamp(moment), booking_id))
 
     def _locked_travelling(self, booking_id):
         row = self.db.query('SELECT status FROM booking_tracking WHERE booking_id=%s FOR UPDATE',

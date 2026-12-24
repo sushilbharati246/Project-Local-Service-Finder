@@ -65,3 +65,7 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/tracking', endpoint='trac
                         view_func=login_required('user')(tracking.tracking_data), methods=['GET'])
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/destination', endpoint='set_destination',
                         view_func=login_required('user')(tracking.set_destination), methods=['POST'])
+
+# US 8.2 Part 6 — the provider reports arrival; tracking stops.
+booking_bp.add_url_rule('/provider/requests/<int:booking_id>/arrived', endpoint='arrived',
+                        view_func=login_required('provider')(tracking.arrived), methods=['POST'])
