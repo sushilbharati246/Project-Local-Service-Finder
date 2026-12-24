@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow">
+        <p class="eyebrow">Profile</p>
+        <div class="profile-head">
+            <div class="avatar" aria-hidden="true">{{ user.full_name[0]|upper }}</div>
+            <div>
+                <h1 class="page-title tight">{{ user.full_name }}</h1>
+                <span class="badge badge-muted">{{ user.role|capitalize }}</span>
+            </div>
+        </div>
+
+        <dl class="card details">
+            <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ user.phone_masked or 'Not provided' }} {% if user.has_phone %}<span class="badge badge-ok">encrypted</span>{% endif %}</dd></div>
+            <div><dt>Member since</dt><dd>{{ user.created_at.strftime('%d %b %Y') }}</dd></div>
+            <div><dt>Last login</dt><dd>{{ user.last_login_at.strftime('%d %b %Y, %H:%M') if user.last_login_at else '—' }}</dd></div>
+            <div><dt>Location consent</dt><dd>{{ 'Allowed' if consents.location else 'Not allowed' }}</dd></div>
+        </dl>
+
+        <p><a class="btn btn-ghost" href="{{ url_for('privacy.settings') }}">Open privacy settings</a></p>
+    </div>
+</section>
+{% endblock %}
