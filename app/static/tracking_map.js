@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
       travelling: hasPosition ? t.msgTravelling : t.msgWaiting,
       arrived: t.msgArrived,
       stopped: t.msgStopped,
+      unavailable: t.msgUnavailable,
     }[data.status] || '';
     if (hasPosition && data.age_seconds !== null) {
       updated.textContent = t.msgUpdated + ' ' + data.age_seconds + ' ' + t.msgSecondsAgo +
@@ -88,7 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
       coords.textContent = parts.join(' | ') || t.msgNomap;
     }
     fit();
-    if (data.status === 'arrived' || data.status === 'stopped') finished = true;   // nothing more will change
+    if (data.status === 'arrived' || data.status === 'stopped' || data.reason === 'not_confirmed') finished = true;   // nothing more will change
   }
 
   function schedule() {

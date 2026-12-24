@@ -8,6 +8,7 @@ from app.models.booking import BookingModel
 from app.models.reschedule_availability import ReschedulingPolicy
 from app.models.provider import ProfileModel, NotificationModel
 from app.models.tracking import TrackingModel
+from app.models.tracking_policy import TrackingPolicy
 
 
 class BookingController:
@@ -84,6 +85,7 @@ class BookingController:
         items = self.bookingmodel.for_customer(user['id'])
         for item in items:
             item['can_change'] = ReschedulingPolicy.eligible(item)
+            item['can_track'] = TrackingPolicy.allowed(item)       # US 8.2 Part 7
         return render_template('booking/my_bookings.html', items=items)
 
     def updates(self, user):

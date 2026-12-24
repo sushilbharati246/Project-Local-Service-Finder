@@ -37,7 +37,7 @@ class CancellationReceiptTests(unittest.TestCase):
         provider, customer = inserts(self.db)
         self.assertEqual(provider[:3], (8, 'Booking cancelled', PROVIDER_NOTICE))
         self.assertEqual(customer[:3], (2, 'Booking cancelled', RECEIPT + 'Change of plans'))
-        self.assertEqual(self.db.execute.call_count, 3)   # update + two alerts, nothing else
+        self.assertEqual(self.db.execute.call_count, 4)   # update + two alerts + stop tracking (US 8.2 Part 7)
         self.connection.commit.assert_called_once_with()
         self.connection.rollback.assert_not_called()
 

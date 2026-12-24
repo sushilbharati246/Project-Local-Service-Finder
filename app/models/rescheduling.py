@@ -7,6 +7,7 @@ from .booking import BookingModel
 from .cancellation_policy import CancellationPolicy
 from .provider import NotificationModel
 from .reschedule_availability import ReschedulingPolicy
+from .tracking import TrackingModel
 
 
 class ReschedulingModel(BaseModel):
@@ -72,4 +73,5 @@ class ReschedulingModel(BaseModel):
             # The customer gets their own confirmation in the same transaction.
             # If either alert fails, the move and slot change are rolled back too.
             BookingInbox().notify_rescheduled(customer_id, booking, old, new)
+            TrackingModel().reset_for_reschedule(booking_id)       # US 8.2 Part 7
         return 'rescheduled'

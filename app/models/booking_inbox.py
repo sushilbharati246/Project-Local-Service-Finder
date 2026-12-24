@@ -1,4 +1,4 @@
-"""US 8.1 Parts 1–8. Create booking alerts and resolve account-owned links."""
+"""US 8.1 Parts 1–8 and US 8.2 Part 8. Create booking alerts and resolve account-owned links."""
 import re
 
 from .provider import NotificationModel
@@ -13,9 +13,12 @@ class BookingInbox(NotificationModel):
     RESCHEDULED = 'Booking rescheduled'
     CANCELLED = 'Booking cancelled'
     REMINDER = 'Booking reminder'
+    ON_THE_WAY = 'Provider on the way'      # US 8.2 Part 8
+    PROVIDER_ARRIVED = 'Provider arrived'
     _MESSAGE_LIMIT = 500   # notifications.message is VARCHAR(500)
     _EVENTS = {
-        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, CANCELLED, REMINDER},
+        'user': {ACCEPTED, DECLINED, 'Booking status updated', RESCHEDULED, CANCELLED, REMINDER,
+                 ON_THE_WAY, PROVIDER_ARRIVED},
         'provider': {'New service request', RESCHEDULED, CANCELLED, REMINDER},
     }
 
@@ -85,6 +88,21 @@ class BookingInbox(NotificationModel):
         if len(service) > room:
             service = service[:room - 1].rstrip() + '…'
         self.add(user_id, self.REMINDER, prefix + service)
+
+    # US 8.2 Part 8 - live tracking alerts for the customer, written in the tracking transaction.
+    def _tracking_alert(self, title, sentence, booking):
+        prefix = f'{booking["reference"]}: {sentence} Service: '
+        service = booking['service_name'] or ''
+        room = self._MESSAGE_LIMIT - len(prefix)
+        if len(service) > room:
+            service = service[:room - 1].rstrip() + '…'
+        self.add(booking['customer_id'], title, prefix + service)
+
+    def notify_on_the_way(self, booking):
+        self._tracking_alert(self.ON_THE_WAY, 'Your provider is on the way.', booking)
+
+    def notify_provider_arrived(self, booking):
+        self._tracking_alert(self.PROVIDER_ARRIVED, 'Your provider has arrived.', booking)
 
     @classmethod
     def reference_for(cls, role, item):

@@ -79,6 +79,7 @@ class TrackingController:
     _DESTINATION = {'saved': (200, None), 'invalid': (400, 'Invalid location.'),
                     'missing': (404, 'Booking not found.'),
                     'not_confirmed': (409, 'Only a confirmed booking can be tracked.'),
+                    'not_today': (409, 'Tracking is only available on the day of the service.'),
                     'ended': (409, 'Tracking has ended.')}
 
     def set_destination(self, user, booking_id):

@@ -177,16 +177,19 @@ class RouteTests(Base):
         self.assertIn('आफ्नो सेवा प्रदायक ट्र्याक गर्नुहोस्', html)
         self.assertIn('तपाईंको सेवा प्रदायक बाटोमा हुनुहुन्छ।', html)
 
-    def test_my_bookings_links_only_confirmed_bookings(self):
-        items = [dict(booking_record('confirmed'), id=1), dict(booking_record('pending'), id=2),
-                 dict(booking_record('cancelled'), id=3)]
+    def test_my_bookings_links_only_confirmed_bookings_on_the_day(self):
+        items = [dict(booking_record('confirmed'), id=1, service_date=date.today()),
+                 dict(booking_record('pending'), id=2, service_date=date.today()),
+                 dict(booking_record('cancelled'), id=3, service_date=date.today()),
+                 dict(booking_record('confirmed'), id=4)]               # confirmed, but tomorrow
         for item in items:
             item['can_change'] = False
         with patch.object(BookingModel, 'for_customer', return_value=items):
             html = self.client.get('/my-bookings').get_data(as_text=True)
         self.assertEqual(html.count('Track provider'), 1)
         self.assertIn('/my-bookings/1/track', html)
-        self.assertNotIn('/my-bookings/2/track', html)
+        for other in (2, 3, 4):
+            self.assertNotIn(f'/my-bookings/{other}/track', html)
 
     def test_script_and_map_library_are_served(self):
         for path in ('vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',

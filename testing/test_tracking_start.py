@@ -22,12 +22,22 @@ class SqliteDb(TrackingDb):
         self.con.executescript('''
             CREATE TABLE providers (id INTEGER PRIMARY KEY, user_id INT);
             CREATE TABLE bookings (id INTEGER PRIMARY KEY, provider_id INT, status TEXT,
-                service_date TEXT, service_time TEXT, customer_id INT DEFAULT 2);
+                service_date TEXT, service_time TEXT, customer_id INT DEFAULT 2,
+                reference TEXT, service_name TEXT DEFAULT 'Cleaning');
+            CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INT, title TEXT,
+                message TEXT, is_read INT DEFAULT 0, created_at TEXT);
+            CREATE TABLE notification_preferences (user_id INT, category TEXT, enabled INT, updated_at TEXT,
+                PRIMARY KEY (user_id, category));
             INSERT INTO providers VALUES (3, 8), (4, 9);''')
 
     def book(self, booking_id, status='confirmed', day=TODAY, clock='09:30:00', provider_id=3):
-        self.con.execute('INSERT INTO bookings (id, provider_id, status, service_date, service_time) VALUES (?,?,?,?,?)',
-                         (booking_id, provider_id, status, f'{day}', clock))
+        self.con.execute('INSERT INTO bookings (id, provider_id, status, service_date, service_time, reference) '
+                         'VALUES (?,?,?,?,?,?)', (booking_id, provider_id, status, f'{day}', clock, f'LSF-T-{booking_id}'))
+
+    def alerts(self, user_id=None):
+        sql = 'SELECT user_id, title, message FROM notifications'
+        return self.query(sql + (' WHERE user_id=%s ORDER BY id' if user_id else ' ORDER BY id'),
+                          (user_id,) if user_id else ())
 
 
 class StartTests(unittest.TestCase):

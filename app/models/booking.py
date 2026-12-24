@@ -143,6 +143,8 @@ class BookingModel(BaseModel):
             # US 8.1 Part 5: the customer's receipt uses the locked row and the
             # validated reason, never values taken from the form or the preview.
             BookingInbox().notify_cancelled(item, normalized_reason)
+            from .tracking import TrackingModel     # US 8.2 Part 7: a cancelled trip stops tracking
+            TrackingModel().end_for_cancellation(booking_id, current_time)
             return 'cancelled', None
 
     def photo(self, booking_id, user_id, role):
