@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Track provider') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<h1>{{ tr('Track your provider') }}</h1>
+<p class="muted">{{ b.reference }} &middot; {{ b.service_name }} &middot; {{ b.provider_name }} &middot; {{ b.service_date }} {{ b.service_time }}</p>
+<div class="card" id="tracking" data-snapshot-url="{{ url_for('booking.tracking_data', booking_id=b.id) }}" data-destination-url="{{ url_for('booking.set_destination', booking_id=b.id) }}" data-csrf="{{ csrf_token() }}"
+ data-msg-not-started="{{ tr('Your provider has not started travelling yet.') }}"
+ data-msg-waiting="{{ tr("Waiting for the provider's location…") }}"
+ data-msg-travelling="{{ tr('Your provider is on the way.') }}"
+ data-msg-arrived="{{ tr('Your provider has arrived. Tracking has stopped.') }}"
+ data-msg-stopped="{{ tr('Tracking has ended for this booking.') }}"
+ data-msg-updated="{{ tr('Last location update:') }}" data-msg-seconds-ago="{{ tr('s ago') }}"
+ data-msg-stale="{{ tr("The provider's location has not updated for a while.") }}"
+ data-msg-eta="{{ tr('Estimated arrival:') }}" data-msg-min="{{ tr('min') }}" data-msg-hour="{{ tr('h') }}" data-msg-km-away="{{ tr('km away') }}" data-msg-around="{{ tr('around') }}"
+ data-msg-arriving="{{ tr('Your provider is arriving now.') }}" data-msg-set-destination="{{ tr('Set your destination to see the estimated arrival time.') }}"
+ data-msg-provider="{{ tr('Provider') }}" data-msg-you="{{ tr('You (destination)') }}"
+ data-msg-dest-saved="{{ tr('Your destination was saved.') }}" data-msg-dest-error="{{ tr('Could not save your destination.') }}"
+ data-msg-denied="{{ tr('Location access was denied. Allow location in your browser to share it.') }}"
+ data-msg-unsupported="{{ tr('This browser cannot share location.') }}"
+ data-msg-nomap="{{ tr('The map could not load. Coordinates are shown instead.') }}">
+<p class="tracking-headline" data-track-headline role="status" aria-live="polite"></p>
+<p class="tracking-eta" data-track-eta role="status" aria-live="polite"></p>
+<p class="muted" data-track-updated></p>
+<div id="tracking-map" class="tracking-map" role="region" aria-label="{{ tr('Map') }}"></div>
+<p class="muted" data-track-coords hidden></p>
+<div class="actions"><button class="btn" type="button" data-use-my-location>{{ tr('Use my current location as the destination') }}</button>
+<a class="btn grey" href="{{ url_for('booking.my_bookings') }}">{{ tr('Back to my bookings') }}</a></div>
+<p class="muted">{{ tr('Or click the map to place the destination pin.') }}</p>
+<p class="muted" data-track-message role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ asset_url('tracking_map.js') }}" defer></script>
+{% endblock %}

@@ -10,6 +10,7 @@
 <p data-decline-line {% if b.status != 'declined' %}hidden{% endif %}><strong>{{ tr('Decline reason:') }}</strong> <span data-decline-reason>{{ b.decline_reason or '' }}</span></p>
 <div class="actions">
   <a class="btn grey" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Manage booking') }}</a>
+  {% if b.status == 'confirmed' %}<a class="btn" href="{{ url_for('booking.track', booking_id=b.id) }}">{{ tr('Track provider') }}</a>{% endif %}
   <a class="btn" data-change-action {% if not b.can_change %}hidden{% endif %}
      href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Reschedule booking') }}</a>
   <a class="btn red" data-change-action {% if not b.can_change %}hidden{% endif %}

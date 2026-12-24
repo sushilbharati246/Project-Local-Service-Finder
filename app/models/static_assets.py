@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 class StaticAssets:
-    FILES = ('style.css', 'responsive.css', 'language.css', 'script.js', 'tracking.js')
+    FILES = ('style.css', 'responsive.css', 'language.css', 'script.js', 'tracking.js', 'tracking_map.js')
     MAX_AGE = 365 * 24 * 60 * 60
 
     def __init__(self, directory):

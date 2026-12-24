@@ -22,11 +22,11 @@ class SqliteDb(TrackingDb):
         self.con.executescript('''
             CREATE TABLE providers (id INTEGER PRIMARY KEY, user_id INT);
             CREATE TABLE bookings (id INTEGER PRIMARY KEY, provider_id INT, status TEXT,
-                service_date TEXT, service_time TEXT);
+                service_date TEXT, service_time TEXT, customer_id INT DEFAULT 2);
             INSERT INTO providers VALUES (3, 8), (4, 9);''')
 
     def book(self, booking_id, status='confirmed', day=TODAY, clock='09:30:00', provider_id=3):
-        self.con.execute('INSERT INTO bookings VALUES (?,?,?,?,?)',
+        self.con.execute('INSERT INTO bookings (id, provider_id, status, service_date, service_time) VALUES (?,?,?,?,?)',
                          (booking_id, provider_id, status, f'{day}', clock))
 
 

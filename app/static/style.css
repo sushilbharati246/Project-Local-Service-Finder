@@ -100,3 +100,11 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 /* US 8.2 Part 3 - live location sharing note */
 .tracking-live .muted{margin:4px 0 0;font-size:13px}
 [data-track-status]{font-size:14px}
+
+/* US 8.2 Part 4 - customer tracking map */
+.tracking-map{height:360px;border-radius:8px;border:1px solid #d1d5db;margin:12px 0;z-index:0}
+.tracking-headline{font-size:18px;font-weight:600;margin:0 0 4px}
+@media (max-width:600px){.tracking-map{height:300px}}
+
+/* US 8.2 Part 5 - estimated arrival */
+.tracking-eta{font-size:17px;margin:0 0 4px;color:var(--green)}

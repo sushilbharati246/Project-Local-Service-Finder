@@ -1,7 +1,8 @@
 """US 8.2 - provider travel tracking (Part 2: the provider starts travelling)."""
-from flask import abort, flash, jsonify, redirect, request, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 
 from app.controllers.admin_controller import check_csrf
+from app.models.booking import BookingModel
 from app.models.tracking import TrackingModel
 
 
@@ -16,6 +17,7 @@ class TrackingController:
 
     def __init__(self):
         self.trackingmodel = TrackingModel()
+        self.bookingmodel = BookingModel()
 
     def start_travel(self, user, booking_id):
         check_csrf()
@@ -40,3 +42,35 @@ class TrackingController:
         response.status_code = status
         response.headers['Cache-Control'] = 'no-store'
         return response
+
+    # US 8.2 Part 4 - the customer's tracking page, its JSON feed and the destination pin.
+    def track_page(self, user, booking_id):
+        booking = self.bookingmodel.get_for_customer(booking_id, user['id']) or abort(404)
+        return render_template('booking/track.html', b=booking)
+
+    @staticmethod
+    def _json(payload, status=200):
+        response = jsonify(payload)
+        response.status_code = status
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    def tracking_data(self, user, booking_id):
+        snap = self.trackingmodel.snapshot_for_customer(booking_id, user['id'])
+        if snap is None:
+            return self._json({'ok': False, 'error': 'Booking not found.'}, 404)
+        return self._json(dict(snap, ok=True))
+
+    _DESTINATION = {'saved': (200, None), 'invalid': (400, 'Invalid location.'),
+                    'missing': (404, 'Booking not found.'),
+                    'not_confirmed': (409, 'Only a confirmed booking can be tracked.'),
+                    'ended': (409, 'Tracking has ended.')}
+
+    def set_destination(self, user, booking_id):
+        check_csrf()
+        result = self.trackingmodel.set_destination_for_customer(
+            booking_id, user['id'], request.form.get('latitude'), request.form.get('longitude'))
+        status, error = self._DESTINATION[result]
+        if error:
+            return self._json({'ok': False, 'error': error}, status)
+        return self._json({'ok': True, 'destination': self.trackingmodel.destination(booking_id)})

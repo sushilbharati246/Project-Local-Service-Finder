@@ -57,3 +57,11 @@ booking_bp.add_url_rule('/provider/requests/<int:booking_id>/start-travel', endp
 # US 8.2 Part 3 — the provider's browser sends its position while travelling.
 booking_bp.add_url_rule('/provider/requests/<int:booking_id>/location', endpoint='send_location',
                         view_func=login_required('provider')(tracking.send_location), methods=['POST'])
+
+# US 8.2 Part 4 — the customer's tracking page, its JSON feed and the destination pin.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/track', endpoint='track',
+                        view_func=login_required('user')(tracking.track_page), methods=['GET'])
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/tracking', endpoint='tracking_data',
+                        view_func=login_required('user')(tracking.tracking_data), methods=['GET'])
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/destination', endpoint='set_destination',
+                        view_func=login_required('user')(tracking.set_destination), methods=['POST'])

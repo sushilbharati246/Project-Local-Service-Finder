@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import pymysql
 
 from .base_model import BaseModel
+from .eta import EtaCalculator
 from .cancellation_policy import CancellationPolicy
 
 
@@ -201,6 +202,51 @@ class TrackingModel(BaseModel):
             except ValueError:
                 return None
         return value
+
+    # US 8.2 Part 4 - what the customer's tracking page may see.
+    def snapshot_for_customer(self, booking_id, customer_id, now=None):
+        """Tracking state for the booking's own customer, or None when it is not theirs.
+        The provider's position is only included while the provider is travelling and the
+        booking is still confirmed."""
+        booking = self.db.query('SELECT id, status FROM bookings WHERE id=%s AND customer_id=%s',
+                                (booking_id, customer_id), one=True)
+        if not booking:
+            return None
+        snap = self.snapshot(booking_id) or {
+            'booking_id': booking_id, 'status': 'not_started', 'latitude': None, 'longitude': None,
+            'updated_at': None, 'started_at': None, 'ended_at': None,
+            'destination': self.destination(booking_id)}
+        if snap['status'] == self.TRAVELLING and booking['status'] != 'confirmed':
+            snap.update(status=self.STOPPED, latitude=None, longitude=None, updated_at=None)
+        last = self._moment(snap['updated_at'])
+        snap['age_seconds'] = (max(0, int(((now or datetime.now()) - last).total_seconds()))
+                               if last else None)
+        snap['booking_status'] = booking['status']
+        # US 8.2 Part 5: only while the position is shown and the customer has set a destination.
+        snap['eta'] = (EtaCalculator.estimate(snap, snap['destination'], now)
+                       if snap['latitude'] is not None and snap['destination'] else None)
+        return snap
+
+    def set_destination_for_customer(self, booking_id, customer_id, latitude, longitude, now=None):
+        """Save where the customer is waiting. Returns 'saved', 'invalid', 'missing',
+        'not_confirmed' or 'ended' (tracking already finished)."""
+        try:
+            latitude, longitude = self.parse_coordinates(latitude, longitude)
+        except ValueError:
+            return 'invalid'
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT b.status AS booking_status, t.status AS tracking_status FROM bookings b '
+                'LEFT JOIN booking_tracking t ON t.booking_id=b.id '
+                'WHERE b.id=%s AND b.customer_id=%s FOR UPDATE OF b', (booking_id, customer_id), one=True)
+            if not row:
+                return 'missing'
+            if row['booking_status'] != 'confirmed':
+                return 'not_confirmed'
+            if row['tracking_status'] in (self.ARRIVED, self.STOPPED):
+                return 'ended'
+            self.set_destination(booking_id, latitude, longitude, now)
+        return 'saved'
 
     def arrive(self, booking_id, moment=None):
         return self._finish(booking_id, self.ARRIVED, moment)
