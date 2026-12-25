@@ -167,6 +167,12 @@ class BookingController:
             item['can_change'] = ReschedulingPolicy.eligible(item)
             item['can_track'] = TrackingPolicy.allowed(item)
 
+        # US 8.2: tell the customer which of today's providers are already on the way.
+        trackable = [item['id'] for item in items if item['can_track']]
+        on_the_way = TrackingModel().statuses(trackable) if trackable else {}
+        for item in items:
+            item['on_the_way'] = on_the_way.get(item['id']) == TrackingModel.TRAVELLING
+
         return render_template('booking/my_bookings.html', items=items)
 
     def updates(self, user):

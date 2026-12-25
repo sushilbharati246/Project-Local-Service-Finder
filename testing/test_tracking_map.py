@@ -52,6 +52,24 @@ class SnapshotTests(Base):
         snap = self.model.snapshot_for_customer(1, 2, NOW)
         self.assertEqual((snap['status'], snap['latitude'], snap['age_seconds']), ('arrived', None, None))
 
+    def test_trip_time_is_shown_after_arrival(self):
+        self.model.start_for_provider(1, 8, NOW)
+        self.model.arrive(1, NOW + timedelta(minutes=17, seconds=20))
+        snap = self.model.snapshot_for_customer(1, 2, NOW + timedelta(minutes=18))
+        self.assertEqual(snap['trip_minutes'], 17)
+
+    def test_trip_time_is_at_least_one_minute(self):
+        self.model.start_for_provider(1, 8, NOW)
+        self.model.arrive(1, NOW + timedelta(seconds=5))
+        self.assertEqual(self.model.snapshot_for_customer(1, 2, NOW)['trip_minutes'], 1)
+
+    def test_no_trip_time_while_travelling_or_when_stopped(self):
+        self.model.start_for_provider(1, 8, NOW)
+        self.assertIsNone(self.model.snapshot_for_customer(1, 2, NOW)['trip_minutes'])
+        self.model.stop(1, NOW + timedelta(minutes=5))
+        self.assertIsNone(self.model.snapshot_for_customer(1, 2, NOW)['trip_minutes'])
+        self.assertIsNone(self.model.snapshot_for_customer(2, 5, NOW)['trip_minutes'])
+
     def test_cancelled_booking_hides_the_position(self):
         self.model.start_for_provider(1, 8, NOW)
         self.model.record_for_provider(1, 8, 27.7, 85.3, NOW + timedelta(seconds=3))
@@ -183,12 +201,34 @@ class RouteTests(Base):
                  dict(booking_record('confirmed'), id=4)]               # confirmed, but tomorrow
         for item in items:
             item['can_change'] = False
-        with patch.object(BookingModel, 'for_customer', return_value=items):
+        with patch.object(BookingModel, 'for_customer', return_value=items), \
+                patch.object(TrackingModel, 'statuses', return_value={}):
             html = self.client.get('/my-bookings').get_data(as_text=True)
         self.assertEqual(html.count('Track provider'), 1)
         self.assertIn('/my-bookings/1/track', html)
         for other in (2, 3, 4):
             self.assertNotIn(f'/my-bookings/{other}/track', html)
+
+    def test_my_bookings_says_when_the_provider_is_on_the_way(self):
+        items = [dict(booking_record('confirmed'), id=1, service_date=date.today()),
+                 dict(booking_record('confirmed'), id=2, service_date=date.today()),
+                 dict(booking_record('confirmed'), id=3)]               # tomorrow: not looked up
+        for item in items:
+            item['can_change'] = False
+        with patch.object(BookingModel, 'for_customer', return_value=items), \
+                patch.object(TrackingModel, 'statuses', return_value={1: 'travelling', 2: 'arrived'}) as found:
+            html = self.client.get('/my-bookings').get_data(as_text=True)
+        self.assertEqual(html.count('Provider is on the way'), 1)
+        self.assertEqual(found.call_args.args, ([1, 2],))
+
+    def test_no_lookup_when_nothing_can_be_tracked(self):
+        items = [dict(booking_record('pending'), id=1, service_date=date.today())]
+        items[0]['can_change'] = False
+        with patch.object(BookingModel, 'for_customer', return_value=items), \
+                patch.object(TrackingModel, 'statuses') as found:
+            html = self.client.get('/my-bookings').get_data(as_text=True)
+        found.assert_not_called()
+        self.assertNotIn('Provider is on the way', html)
 
     def test_script_and_map_library_are_served(self):
         for path in ('vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',

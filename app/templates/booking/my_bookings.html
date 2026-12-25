@@ -8,6 +8,7 @@
 <p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
 {% include 'booking/_details.html' %}
 <p data-decline-line {% if b.status != 'declined' %}hidden{% endif %}><strong>{{ tr('Decline reason:') }}</strong> <span data-decline-reason>{{ b.decline_reason or '' }}</span></p>
+{% if b.on_the_way %}<p><span class="badge travelling">{{ tr('Provider is on the way') }}</span></p>{% endif %}
 <div class="actions">
   <a class="btn grey" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Manage booking') }}</a>
   {% if b.can_track %}<a class="btn" href="{{ url_for('booking.track', booking_id=b.id) }}">{{ tr('Track provider') }}</a>{% endif %}
