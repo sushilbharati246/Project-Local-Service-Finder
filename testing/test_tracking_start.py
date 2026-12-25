@@ -115,6 +115,12 @@ class AnnotateTests(unittest.TestCase):
         self.assertEqual(got, {1: (None, True), 2: ('travelling', False), 3: ('arrived', False),
                                4: (None, False), 5: (None, False)})
 
+    def test_start_time_is_added_for_a_started_trip(self):
+        items = [self.row(1), self.row(2)]
+        self.model.start_for_provider(2, 8, NOW)
+        got = {i['id']: i['travel_started_at'] for i in self.model.annotate(items, NOW)}
+        self.assertEqual(got, {1: None, 2: NOW})
+
     def test_no_query_when_nothing_is_confirmed(self):
         with patch.object(self.db, 'query') as query:
             items = self.model.annotate([{'id': 1, 'status': 'pending'}], NOW)

@@ -247,6 +247,8 @@ class LanguageCatalog:
         'Use my current location as the destination': 'मेरो हालको स्थानलाई गन्तव्य बनाउनुहोस्',
         'Or click the map to place the destination pin.': 'वा गन्तव्य पिन राख्न नक्सामा क्लिक गर्नुहोस्।',
         'Estimated arrival:': 'अनुमानित आगमन:',
+        'Started at': 'सुरु भएको समय',
+        'The trip took about': 'यात्रामा लागेको समय लगभग',
         'min': 'मिनेट',
         'h': 'घण्टा',
         'km away': 'कि.मि. टाढा',

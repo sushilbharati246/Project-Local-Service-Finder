@@ -133,21 +133,28 @@ class TrackingModel(BaseModel):
 
     def statuses(self, booking_ids):
         """{booking_id: tracking status} for the bookings that have a session."""
+        return {number: row['status'] for number, row in self._sessions(booking_ids).items()}
+
+    def _sessions(self, booking_ids):
+        """{booking_id: {'status', 'started_at'}} for the bookings that have a session."""
         ids = [int(i) for i in booking_ids]
         if not ids:
             return {}
         marks = ', '.join(['%s'] * len(ids))
-        rows = self.db.query('SELECT booking_id, status FROM booking_tracking WHERE booking_id IN ('
-                             + marks + ')', ids)
-        return {row['booking_id']: row['status'] for row in rows}
+        rows = self.db.query('SELECT booking_id, status, started_at FROM booking_tracking '
+                             'WHERE booking_id IN (' + marks + ')', ids)
+        return {row['booking_id']: row for row in rows}
 
     def annotate(self, items, now=None):
-        """Add 'tracking_status' and 'can_start_travel' to the provider's booking rows."""
+        """Add 'tracking_status', 'travel_started_at' and 'can_start_travel' to the provider's
+        booking rows."""
         now = now or datetime.now()
         confirmed = [item for item in items if item.get('status') == 'confirmed']
-        found = self.statuses([item['id'] for item in confirmed])
+        found = self._sessions([item['id'] for item in confirmed])
         for item in items:
-            item['tracking_status'] = found.get(item['id'])
+            session = found.get(item['id'])
+            item['tracking_status'] = session['status'] if session else None
+            item['travel_started_at'] = self._moment(session['started_at']) if session else None
             item['can_start_travel'] = (item in confirmed and item['id'] not in found
                                         and TrackingPolicy.allowed(item, now))
         return items
@@ -276,10 +283,21 @@ class TrackingModel(BaseModel):
         snap['age_seconds'] = (max(0, int(((now or datetime.now()) - last).total_seconds()))
                                if last else None)
         snap['booking_status'] = booking['status']
+        snap['trip_minutes'] = self.trip_minutes(snap)
         # US 8.2 Part 5: only while the position is shown and the customer has set a destination.
         snap['eta'] = (EtaCalculator.estimate(snap, snap['destination'], now)
                        if snap['latitude'] is not None and snap['destination'] else None)
         return snap
+
+    def trip_minutes(self, snap):
+        """Whole minutes between starting and arriving (None while travelling or when the trip
+        was stopped, because a stopped trip never reached the customer)."""
+        if snap.get('status') != self.ARRIVED:
+            return None
+        started, ended = self._moment(snap.get('started_at')), self._moment(snap.get('ended_at'))
+        if not started or not ended or ended < started:
+            return None
+        return max(1, round((ended - started).total_seconds() / 60))
 
     def set_destination_for_customer(self, booking_id, customer_id, latitude, longitude, now=None):
         """Save where the customer is waiting. Returns 'saved', 'invalid', 'missing',

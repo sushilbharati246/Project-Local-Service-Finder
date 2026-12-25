@@ -178,7 +178,7 @@ class FakeDb:
 
     def _tracking_in(self, m, a, text):
         ids = list(a)
-        return [dict(booking_id=t['booking_id'], status=t['status'])
+        return [dict(booking_id=t['booking_id'], status=t['status'], started_at=t['started_at'])
                 for t in self.tables['booking_tracking'] if t['booking_id'] in ids]
 
     def _destinations_all(self, m, a, text):
@@ -316,7 +316,7 @@ class FakeDb:
         (re.compile(r"^SELECT user_id FROM providers WHERE id=%s$"), _provider_user),
         (re.compile(r"^SELECT \* FROM booking_tracking$"), _tracking_all),
         (re.compile(r"^SELECT (?P<cols>\*|booking_id|status) FROM booking_tracking WHERE booking_id=%s$"), _tracking_one),
-        (re.compile(r"^SELECT booking_id, status FROM booking_tracking WHERE booking_id IN \((%s,? ?)+\)$"), _tracking_in),
+        (re.compile(r"^SELECT booking_id, status, started_at FROM booking_tracking WHERE booking_id IN \((%s,? ?)+\)$"), _tracking_in),
         (re.compile(r"^SELECT \* FROM booking_destinations$"), _destinations_all),
         (re.compile(r"^SELECT latitude, longitude FROM booking_destinations WHERE booking_id=%s$"), _destination_one),
         (re.compile(r"^INSERT INTO booking_tracking \(booking_id, status, started_at\) VALUES \(%s, %s, %s\)$"), _tracking_insert),
