@@ -5,7 +5,7 @@
 
 <div class="card profile-head">
   {% if photo_id %}
-    <img class="avatar" src="{{ url_for('profile.media', media_id=photo_id) }}" alt="{{ tr('Photo of {name}', name=p.full_name) }}">
+    <img decoding="async" class="avatar" src="{{ url_for('profile.media', media_id=photo_id) }}" alt="{{ tr('Photo of {name}', name=p.full_name) }}">
   {% else %}
     <div class="avatar placeholder">{{ p.full_name[0] }}</div>
   {% endif %}
@@ -51,6 +51,8 @@
   </div>
 </div>
 
+{% include 'provider/_availability.html' %}
+
 {% if portfolio %}
 <div class="card">
   <h3>{{ tr('Portfolio') }}</h3>
@@ -58,7 +60,7 @@
     {% for m in portfolio %}
     <div class="doc">
       <a href="{{ url_for('profile.media', media_id=m.id) }}" target="_blank">
-        <img src="{{ url_for('profile.media', media_id=m.id) }}" alt="{{ m.caption or tr('Portfolio photo') }}"></a>
+        <img loading="lazy" decoding="async" src="{{ url_for('profile.media', media_id=m.id) }}" alt="{{ m.caption or tr('Portfolio photo') }}"></a>
       {% if m.caption %}<small>{{ m.caption }}</small>{% endif %}
     </div>
     {% endfor %}

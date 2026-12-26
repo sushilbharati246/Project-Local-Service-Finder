@@ -1,0 +1,14 @@
+<div class="card">
+  <h3>{{ tr('Availability') }}</h3>
+  {% if schedule.has_hours %}
+  <table>
+    {% for day in schedule.week() %}
+    <tr><td>{{ tr(day.name) }}</td><td>{{ day.hours.label if day.hours else tr('Closed') }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">{{ tr('This provider has not set working hours yet.') }}</p>{% endif %}
+  {% if schedule.time_off %}
+  <h4>{{ tr('Unavailable') }}</h4>
+  <ul>{% for off in schedule.time_off %}<li>{{ off.day }} &middot; {{ tr(off.label) }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>

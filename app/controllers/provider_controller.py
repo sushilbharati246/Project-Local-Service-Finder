@@ -3,6 +3,7 @@ import os
 
 from flask import abort, current_app, render_template, request, send_from_directory
 
+from app.models.availability import AvailabilityModel
 from app.models.provider import ProfileModel
 
 
@@ -15,6 +16,7 @@ from app.models.provider import ProfileModel
 class ProviderController:
     def __init__(self):
         self.profilemodel = ProfileModel()
+        self.availability = AvailabilityModel()
 
     def provider_list(self):
         search = request.args.get("q", "").strip()
@@ -32,6 +34,7 @@ class ProviderController:
         return render_template(
             "provider/provider_profile.html", p=provider, services=services,
             min_price=min(prices) if prices else None,
+            schedule=self.availability.schedule(provider_id),
             photo_id=self.profilemodel.photo_id(provider_id),
             portfolio=self.profilemodel.portfolio(provider_id),
             rating=self.profilemodel.rating_summary(provider_id),

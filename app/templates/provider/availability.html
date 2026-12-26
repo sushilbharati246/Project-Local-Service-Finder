@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('My availability') }}{% endblock %}
+{% block content %}
+<h1>{{ tr('Working days and availability') }}</h1>
+<p><a href="{{ url_for('profile.provider_profile', provider_id=provider_id) }}">{{ tr('View my public profile') }}</a></p>
+<div class="two">
+<form class="card" method="post" action="{{ url_for('availability.save_week') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <h3>{{ tr('Weekly hours') }}</h3>
+  {% for day in schedule.week() %}
+  <fieldset data-day-row>
+    <label><input type="checkbox" name="days" value="{{ day.weekday }}" {{ 'checked' if day.hours }}> {{ tr(day.name) }}</label>
+    <input type="time" name="start_{{ day.weekday }}" aria-label="{{ tr(day.name) }} start" value="{{ day.hours.start.strftime('%H:%M') if day.hours else '09:00' }}">
+    <input type="time" name="end_{{ day.weekday }}" aria-label="{{ tr(day.name) }} end" value="{{ day.hours.end.strftime('%H:%M') if day.hours else '17:00' }}">
+  </fieldset>
+  {% endfor %}
+  <button class="btn" type="submit">{{ tr('Save week') }}</button>
+</form>
+<div class="card">
+  <h3>{{ tr('Mark unavailable') }}</h3>
+  <form method="post" action="{{ url_for('availability.add_time_off') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="off-date">{{ tr('Date') }}</label><input id="off-date" type="date" name="date" min="{{ today }}" required>
+    <label><input type="checkbox" name="whole_day" data-whole-day checked> {{ tr('Whole day') }}</label>
+    <label for="off-start">{{ tr('From') }}</label><input id="off-start" type="time" name="start" data-partial>
+    <label for="off-end">{{ tr('To') }}</label><input id="off-end" type="time" name="end" data-partial>
+    <button class="btn" type="submit">{{ tr('Add') }}</button>
+  </form>
+  {% for off in schedule.time_off %}
+  <form method="post" action="{{ url_for('availability.remove_time_off', off_id=off.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <span>{{ off.day }} &middot; {{ tr(off.label) }}</span>
+    <button class="btn grey" type="submit">{{ tr('Remove') }}</button>
+  </form>
+  {% else %}<p class="muted">{{ tr('No upcoming time off.') }}</p>{% endfor %}
+</div>
+</div>
+<script src="{{ asset_url('availability.js') }}" defer></script>
+{% endblock %}
