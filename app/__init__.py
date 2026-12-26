@@ -19,7 +19,6 @@ def create_app(config_overrides=None):
     from app.controllers.admin_controller import csrf_token
     from app.routes.admin_routes import admin_bp
     from app.routes.provider_routes import profile_bp
-    from app.routes.provider_registration_routes import provider_profile_bp
     from app.routes.auth_routes import user_bp
 
     from app.routes.booking_routes import booking_bp
@@ -32,7 +31,6 @@ def create_app(config_overrides=None):
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(profile_bp)
-    app.register_blueprint(provider_profile_bp)
     app.register_blueprint(booking_bp)
     app.register_blueprint(settings_bp)
     app.jinja_env.globals["csrf_token"] = csrf_token
