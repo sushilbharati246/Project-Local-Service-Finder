@@ -1,11 +1,13 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from app.models.user import User
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from email_validator import validate_email, EmailNotValidError
 
 auth = Blueprint("auth", __name__)
 
 
+# USER REGISTRATION
 @auth.route("/register", methods=["GET", "POST"])
 def register():
 
@@ -43,9 +45,43 @@ def register():
 
         if User.create_user(full_name, email, password_hash, phone or None):
             flash("Registration successful! You can now log in.", "success")
-            return redirect(url_for("auth.register"))
+            return redirect(url_for("auth.login"))
 
         flash("Something went wrong. Please try again.", "error")
         return redirect(url_for("auth.register"))
 
     return render_template("register.html")
+
+
+# USER LOGIN
+@auth.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "POST":
+
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not email or not password:
+            flash("Please enter your email and password.", "error")
+            return redirect(url_for("auth.login"))
+
+        user = User.get_user_by_email(email)
+
+        if user is None:
+            flash("Invalid email or password.", "error")
+            return redirect(url_for("auth.login"))
+
+        if check_password_hash(user["password_hash"], password):
+
+            session["user_id"] = user["user_id"]
+            session["user_name"] = user["full_name"]
+            session["user_email"] = user["email"]
+
+            flash("Login successful! Welcome back.", "success")
+            return redirect(url_for("main.home"))
+
+        flash("Invalid email or password.", "error")
+        return redirect(url_for("auth.login"))
+
+    return render_template("login.html")
