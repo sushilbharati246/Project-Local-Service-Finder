@@ -85,3 +85,13 @@ def login():
         return redirect(url_for("auth.login"))
 
     return render_template("login.html")
+
+# USER LOGOUT
+@auth.route("/logout")
+def logout():
+
+    session.clear()
+
+    flash("You have been logged out successfully.", "success")
+
+    return redirect(url_for("auth.login"))
