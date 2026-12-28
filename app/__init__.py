@@ -13,6 +13,9 @@ def create_app():
     )
 
     from app.routes.main_routes import main
+    from app.routes.auth_routes import auth
+
     app.register_blueprint(main)
+    app.register_blueprint(auth)
 
     return app
