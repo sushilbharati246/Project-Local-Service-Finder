@@ -99,6 +99,21 @@
             color: #15803d;
         }
 
+        .call-button {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 18px;
+            background: #16a34a;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .call-button:hover {
+            background: #15803d;
+        }
+
         .empty-message {
             background: white;
             padding: 20px;
@@ -208,6 +223,15 @@
                             <strong>Phone:</strong>
                             {{ provider.phone }}
                         </p>
+
+                        <a
+                            href="tel:{{ provider.phone }}"
+                            class="call-button"
+                        >
+                            Call Provider
+                        </a>
+                    {% else %}
+                        <p>No phone number available.</p>
                     {% endif %}
 
                 </div>
