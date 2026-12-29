@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Local Service Finder</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 25px;
+            background: #f4f6f9;
+            color: #222;
+        }
+
+        .chat-container {
+            max-width: 750px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+        }
+
+        .chat-header h2 {
+            margin: 0;
+        }
+
+        .chat-body {
+            min-height: 350px;
+            padding: 20px;
+            background: #f9fafb;
+        }
+
+        .empty-chat {
+            text-align: center;
+            color: #777;
+            margin-top: 120px;
+        }
+
+        .message-form {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .message-form input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        .message-form button {
+            padding: 12px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .message-form button:hover {
+            background: #1d4ed8;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin: 20px;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .flash-message {
+            padding: 12px;
+            margin: 15px;
+            border-radius: 6px;
+            background: #dcfce7;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <div class="chat-header">
+            <h2>In-App Messaging</h2>
+            <p>Conversation ID: {{ receiver_id }}</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="chat-body">
+            <div class="empty-chat">
+                <h3>Start a Conversation</h3>
+                <p>Your messages will appear here.</p>
+            </div>
+        </div>
+
+        <form
+            class="message-form"
+            method="POST"
+            action="{{ url_for('message.chat', receiver_id=receiver_id) }}"
+        >
+            <input
+                type="text"
+                name="message"
+                placeholder="Type your message..."
+                maxlength="2000"
+                required
+            >
+
+            <button type="submit">Send</button>
+        </form>
+
+    </div>
+
+    <a href="{{ url_for('main.home') }}" class="back-link">
+        ← Back to Home
+    </a>
+
+</body>
+</html>

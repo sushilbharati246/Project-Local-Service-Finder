@@ -99,19 +99,32 @@
             color: #15803d;
         }
 
-        .call-button {
+        .call-button,
+        .message-button {
             display: inline-block;
             margin-top: 12px;
+            margin-right: 6px;
             padding: 10px 18px;
-            background: #16a34a;
             color: white;
             text-decoration: none;
             border-radius: 6px;
             font-weight: bold;
         }
 
+        .call-button {
+            background: #16a34a;
+        }
+
         .call-button:hover {
             background: #15803d;
+        }
+
+        .message-button {
+            background: #2563eb;
+        }
+
+        .message-button:hover {
+            background: #1d4ed8;
         }
 
         .empty-message {
@@ -232,6 +245,15 @@
                         </a>
                     {% else %}
                         <p>No phone number available.</p>
+                    {% endif %}
+
+                    {% if provider.user_id != session.get('user_id') %}
+                        <a
+                            href="{{ url_for('message.chat', receiver_id=provider.user_id) }}"
+                            class="message-button"
+                        >
+                            Message Provider
+                        </a>
                     {% endif %}
 
                 </div>

@@ -24,10 +24,12 @@ def create_app():
     from app.routes.main_routes import main
     from app.routes.auth_routes import auth
     from app.routes.provider_routes import provider
+    from app.routes.message_routes import message
 
     # Register blueprints
     app.register_blueprint(main)
     app.register_blueprint(auth)
     app.register_blueprint(provider)
+    app.register_blueprint(message)
 
     return app
