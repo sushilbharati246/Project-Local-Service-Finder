@@ -19,6 +19,16 @@ def home():
 
     providers = []
 
+    # Get the selected search radius
+    try:
+        radius = float(request.args.get("radius", 5))
+    except (ValueError, TypeError):
+        radius = 5
+
+    # Allow only supported radius options
+    if radius not in (1, 5, 10):
+        radius = 5
+
     customer_latitude = session.get("user_latitude")
     customer_longitude = session.get("user_longitude")
 
@@ -26,23 +36,35 @@ def home():
         customer_latitude is not None
         and customer_longitude is not None
     ):
+
         providers = Provider.get_all_providers_with_distance(
             customer_latitude,
             customer_longitude
         )
 
+        # Remove providers without valid GPS coordinates
         providers = [
             provider for provider in providers
             if provider["distance"] is not None
         ]
 
-        providers.sort(key=lambda provider: provider["distance"])
+        # Show providers within the selected radius
+        providers = [
+            provider for provider in providers
+            if provider["distance"] <= radius
+        ]
+
+        # Sort nearest providers first
+        providers.sort(
+            key=lambda provider: provider["distance"]
+        )
 
     return render_template(
         "home.html",
         user_name=session["user_name"],
         user_role=session.get("user_role"),
-        providers=providers
+        providers=providers,
+        selected_radius=int(radius)
     )
 
 
