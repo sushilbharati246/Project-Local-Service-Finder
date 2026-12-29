@@ -82,8 +82,10 @@ def login():
             session["user_name"] = user["full_name"]
             session["user_role"] = user["role"]
 
-            # Load previously saved location from MySQL
+            # Restore saved location and GPS coordinates
             session["user_location"] = user.get("location") or ""
+            session["user_latitude"] = user.get("latitude")
+            session["user_longitude"] = user.get("longitude")
 
             flash("Login successful!", "success")
             return redirect(url_for("main.home"))
