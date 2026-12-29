@@ -6,6 +6,7 @@ from flask import (
 
 from app.models.database import get_db_connection
 from app.models.provider import Provider
+from app.models.message import Message
 
 main = Blueprint("main", __name__)
 
@@ -59,12 +60,16 @@ def home():
             key=lambda provider: provider["distance"]
         )
 
+    # Get unread message notification count
+    unread_count = Message.get_unread_count(session["user_id"])
+
     return render_template(
         "home.html",
         user_name=session["user_name"],
         user_role=session.get("user_role"),
         providers=providers,
-        selected_radius=int(radius)
+        selected_radius=int(radius),
+        unread_count=unread_count
     )
 
 

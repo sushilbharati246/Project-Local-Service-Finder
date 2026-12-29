@@ -34,12 +34,29 @@
         }
 
         .header a {
+            display: inline-block;
             text-decoration: none;
             color: #fff;
             background: #2563eb;
             padding: 10px 16px;
             border-radius: 6px;
             margin-left: 5px;
+        }
+
+        .messages-link {
+            position: relative;
+        }
+
+        .notification-badge {
+            display: inline-block;
+            background: #dc2626;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 7px;
+            border-radius: 20px;
+            margin-left: 5px;
+            vertical-align: middle;
         }
 
         .location-info {
@@ -139,6 +156,16 @@
             border-radius: 6px;
             background: #dcfce7;
         }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .header a {
+                margin: 4px 2px;
+            }
+        }
     </style>
 </head>
 
@@ -147,20 +174,34 @@
 <div class="container">
 
     <div class="header">
+
         <div>
             <h1>Local Service Finder</h1>
             <p>Welcome, {{ user_name }}!</p>
         </div>
 
         <div>
+
             <a href="{{ url_for('main.update_location') }}">
                 Update Location
+            </a>
+
+            <a href="{{ url_for('main.home') }}" class="messages-link">
+                Messages
+
+                {% if unread_count > 0 %}
+                    <span class="notification-badge">
+                        {{ unread_count }}
+                    </span>
+                {% endif %}
             </a>
 
             <a href="{{ url_for('auth.logout') }}">
                 Logout
             </a>
+
         </div>
+
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -172,6 +213,7 @@
     {% endwith %}
 
     <div class="location-info">
+
         <h3>Your Location</h3>
 
         {% if session.get('user_location') %}
@@ -179,9 +221,11 @@
         {% else %}
             <p>Location not added yet.</p>
         {% endif %}
+
     </div>
 
     <div class="filter-section">
+
         <h2>Find Nearby Providers</h2>
         <p>Select your preferred search radius:</p>
 
@@ -203,6 +247,7 @@
             </a>
 
         </div>
+
     </div>
 
     <h2>Nearby Service Providers</h2>
@@ -232,28 +277,32 @@
                     </p>
 
                     {% if provider.phone %}
+
                         <p>
                             <strong>Phone:</strong>
                             {{ provider.phone }}
                         </p>
 
-                        <a
-                            href="tel:{{ provider.phone }}"
-                            class="call-button"
-                        >
+                        <a href="tel:{{ provider.phone }}"
+                           class="call-button">
                             Call Provider
                         </a>
+
                     {% else %}
+
                         <p>No phone number available.</p>
+
                     {% endif %}
 
                     {% if provider.user_id != session.get('user_id') %}
+
                         <a
                             href="{{ url_for('message.chat', receiver_id=provider.user_id) }}"
                             class="message-button"
                         >
                             Message Provider
                         </a>
+
                     {% endif %}
 
                 </div>
