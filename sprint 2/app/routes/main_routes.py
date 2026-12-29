@@ -5,6 +5,7 @@ from flask import (
 )
 
 from app.models.database import get_db_connection
+from app.models.provider import Provider
 
 main = Blueprint("main", __name__)
 
@@ -16,10 +17,32 @@ def home():
         flash("Please log in to access the homepage.", "error")
         return redirect(url_for("auth.login"))
 
+    providers = []
+
+    customer_latitude = session.get("user_latitude")
+    customer_longitude = session.get("user_longitude")
+
+    if (
+        customer_latitude is not None
+        and customer_longitude is not None
+    ):
+        providers = Provider.get_all_providers_with_distance(
+            customer_latitude,
+            customer_longitude
+        )
+
+        providers = [
+            provider for provider in providers
+            if provider["distance"] is not None
+        ]
+
+        providers.sort(key=lambda provider: provider["distance"])
+
     return render_template(
         "home.html",
         user_name=session["user_name"],
-        user_role=session.get("user_role")
+        user_role=session.get("user_role"),
+        providers=providers
     )
 
 
@@ -33,10 +56,32 @@ def update_location():
     if request.method == "POST":
 
         location = request.form.get("location", "").strip()
+        latitude = request.form.get("latitude", "").strip()
+        longitude = request.form.get("longitude", "").strip()
 
         if not location:
             flash("Please enter your location.", "error")
             return redirect(url_for("main.update_location"))
+
+        if latitude or longitude:
+
+            try:
+                latitude = float(latitude)
+                longitude = float(longitude)
+
+                if not (-90 <= latitude <= 90):
+                    raise ValueError
+
+                if not (-180 <= longitude <= 180):
+                    raise ValueError
+
+            except (ValueError, TypeError):
+                flash("Invalid GPS coordinates.", "error")
+                return redirect(url_for("main.update_location"))
+
+        else:
+            latitude = None
+            longitude = None
 
         connection = get_db_connection()
 
@@ -51,18 +96,27 @@ def update_location():
 
             query = """
                 UPDATE users
-                SET location = %s
+                SET location = %s,
+                    latitude = %s,
+                    longitude = %s
                 WHERE user_id = %s
             """
 
             cursor.execute(
                 query,
-                (location, session["user_id"])
+                (
+                    location,
+                    latitude,
+                    longitude,
+                    session["user_id"]
+                )
             )
 
             connection.commit()
 
             session["user_location"] = location
+            session["user_latitude"] = latitude
+            session["user_longitude"] = longitude
 
             flash("Your location has been saved successfully!", "success")
             return redirect(url_for("main.home"))
@@ -75,6 +129,7 @@ def update_location():
         finally:
             if cursor:
                 cursor.close()
+
             connection.close()
 
     return render_template("location.html")
