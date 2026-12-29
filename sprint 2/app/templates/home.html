@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Home | Local Service Finder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <h1>Local Service Finder</h1>
+
+        <h2>Welcome, {{ user_name }}!</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <p>Welcome to our platform!</p>
+
+        <p>
+            <strong>Your Location:</strong>
+            {{ session.get('user_location') or 'Not set yet' }}
+        </p>
+
+        <a href="{{ url_for('main.update_location') }}">
+            Set or Update Location
+        </a>
+
+        <br><br>
+
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+
+    </div>
+
+</body>
+</html>

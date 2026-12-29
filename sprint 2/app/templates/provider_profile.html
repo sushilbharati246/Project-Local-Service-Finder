@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Provider Profile | Local Service Finder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <h1>Local Service Finder</h1>
+        <h2>Create Your Provider Profile</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('provider.create_profile') }}">
+
+            <div class="form-group">
+                <label for="business_name">Business Name</label>
+                <input type="text" id="business_name"
+                       name="business_name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Business Description</label>
+                <textarea id="description"
+                          name="description"
+                          rows="4"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Business Location</label>
+                <input type="text" id="location"
+                       name="location"
+                       placeholder="e.g. Kathmandu, Nepal"
+                       required>
+            </div>
+
+            <button type="submit" class="register-btn">
+                Save Provider Profile
+            </button>
+
+        </form>
+
+    </div>
+
+</body>
+</html>

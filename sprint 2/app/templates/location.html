@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Set Location | Local Service Finder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <h1>Local Service Finder</h1>
+        <h2>Set Your Location</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <button type="button" id="currentLocationBtn">
+            Use My Current Location
+        </button>
+
+        <p id="locationStatus"></p>
+
+        <form method="POST" action="{{ url_for('main.update_location') }}">
+
+            <div class="form-group">
+                <label for="location">Your City or Area</label>
+
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    placeholder="e.g. Kathmandu, Lalitpur, Pokhara"
+                    value="{{ session.get('user_location', '') }}"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="register-btn">
+                Save Location
+            </button>
+
+        </form>
+
+        <p>
+            <a href="{{ url_for('main.home') }}">Back to Home</a>
+        </p>
+
+    </div>
+
+    <script>
+        const locationButton = document.getElementById("currentLocationBtn");
+        const locationInput = document.getElementById("location");
+        const locationStatus = document.getElementById("locationStatus");
+
+        locationButton.addEventListener("click", function () {
+
+            if (!navigator.geolocation) {
+                locationStatus.textContent =
+                    "Your browser does not support location services. Please enter your location manually.";
+                return;
+            }
+
+            locationStatus.textContent = "Requesting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                function (position) {
+
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+
+                    locationInput.value =
+                        latitude + ", " + longitude;
+
+                    locationStatus.textContent =
+                        "Location detected! Click Save Location to store it.";
+
+                },
+
+                function (error) {
+
+                    if (error.code === error.PERMISSION_DENIED) {
+                        locationStatus.textContent =
+                            "Location permission denied. Please enter your city or area manually.";
+                    } else {
+                        locationStatus.textContent =
+                            "Unable to detect your location. Please enter it manually.";
+                    }
+
+                }
+
+            );
+
+        });
+    </script>
+
+</body>
+</html>
