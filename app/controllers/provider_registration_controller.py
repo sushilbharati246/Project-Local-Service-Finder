@@ -94,6 +94,12 @@ class ProviderRegistrationController:
             if not name:
                 raise ValueError("Every service needs a name.")
 
+            if len(name) > 120:
+                raise ValueError("Service name cannot exceed 120 characters.")
+
+            if len(description) > 300:
+                raise ValueError("Service description cannot exceed 300 characters.")
+
             try:
                 price = int(price_text)
             except ValueError:
@@ -378,6 +384,13 @@ class ProviderRegistrationController:
 
             if not all([name, category, location, phone]):
                 raise ValueError("Please complete all required profile fields.")
+            if (
+                len(name) > 120
+                or len(category) > 80
+                or len(location) > 150
+                or len(phone) > 30
+                ):
+                raise ValueError("One or more profile fields are longer than allowed.")
 
             if experience < 0 or experience > 60:
                 raise ValueError("Experience must be between 0 and 60 years.")
