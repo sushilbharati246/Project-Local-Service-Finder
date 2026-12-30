@@ -89,6 +89,7 @@
                     name="service_name"
                     placeholder="Enter the service you need"
                     maxlength="150"
+                    value="{{ form_data.get('service_name', '') }}"
                     required
                 >
             </div>
@@ -100,6 +101,7 @@
                     id="booking_date"
                     name="booking_date"
                     min="{{ today }}"
+                    value="{{ form_data.get('booking_date', '') }}"
                     required
                 >
             </div>
@@ -110,6 +112,7 @@
                     type="time"
                     id="booking_time"
                     name="booking_time"
+                    value="{{ form_data.get('booking_time', '') }}"
                     required
                 >
             </div>
@@ -122,6 +125,7 @@
                     name="address"
                     placeholder="Enter the address where service is required"
                     maxlength="255"
+                    value="{{ form_data.get('address', '') }}"
                     required
                 >
             </div>
@@ -133,7 +137,7 @@
                     name="notes"
                     rows="4"
                     placeholder="Describe any additional requirements..."
-                ></textarea>
+                >{{ form_data.get('notes', '') }}</textarea>
             </div>
 
             <div class="form-group">

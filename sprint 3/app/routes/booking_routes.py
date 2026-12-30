@@ -33,6 +33,17 @@ def allowed_file(filename):
     )
 
 
+def render_booking_form(provider, form_data=None):
+    """Render booking form with previously submitted values."""
+
+    return render_template(
+        "booking_form.html",
+        provider=provider,
+        today=date.today().isoformat(),
+        form_data=form_data or {}
+    )
+
+
 @booking.route("/booking/<int:provider_id>", methods=["GET", "POST"])
 def create_booking(provider_id):
 
@@ -52,6 +63,7 @@ def create_booking(provider_id):
 
     cursor = None
     saved_photo_path = None
+    provider = None
 
     try:
         cursor = connection.cursor(dictionary=True)
@@ -79,32 +91,36 @@ def create_booking(provider_id):
 
         # Display booking form
         if request.method == "GET":
-            return render_template(
-                "booking_form.html",
-                provider=provider,
-                today=date.today().isoformat()
-            )
+            return render_booking_form(provider)
 
         # Collect submitted form data
-        service_name = request.form.get(
-            "service_name", ""
-        ).strip()
+        form_data = {
+            "service_name": request.form.get(
+                "service_name", ""
+            ).strip(),
 
-        booking_date = request.form.get(
-            "booking_date", ""
-        ).strip()
+            "booking_date": request.form.get(
+                "booking_date", ""
+            ).strip(),
 
-        booking_time = request.form.get(
-            "booking_time", ""
-        ).strip()
+            "booking_time": request.form.get(
+                "booking_time", ""
+            ).strip(),
 
-        address = request.form.get(
-            "address", ""
-        ).strip()
+            "address": request.form.get(
+                "address", ""
+            ).strip(),
 
-        notes = request.form.get(
-            "notes", ""
-        ).strip()
+            "notes": request.form.get(
+                "notes", ""
+            ).strip()
+        }
+
+        service_name = form_data["service_name"]
+        booking_date = form_data["booking_date"]
+        booking_time = form_data["booking_time"]
+        address = form_data["address"]
+        notes = form_data["notes"]
 
         # Validate required fields
         if not all([
@@ -114,22 +130,12 @@ def create_booking(provider_id):
             address
         ]):
             flash("Please complete all required fields.", "error")
-            return redirect(
-                url_for(
-                    "booking.create_booking",
-                    provider_id=provider_id
-                )
-            )
+            return render_booking_form(provider, form_data)
 
         # Validate field lengths
         if len(service_name) > 150 or len(address) > 255:
             flash("Some fields exceed the allowed length.", "error")
-            return redirect(
-                url_for(
-                    "booking.create_booking",
-                    provider_id=provider_id
-                )
-            )
+            return render_booking_form(provider, form_data)
 
         # Validate booking date and time
         try:
@@ -140,15 +146,9 @@ def create_booking(provider_id):
 
         except ValueError as error:
             flash(str(error), "error")
-            return redirect(
-                url_for(
-                    "booking.create_booking",
-                    provider_id=provider_id
-                )
-            )
+            return render_booking_form(provider, form_data)
 
         # Check whether the provider already has an active booking
-        # for the selected date and time
         cursor.execute(
             """
             SELECT booking_id
@@ -168,13 +168,7 @@ def create_booking(provider_id):
                 "Please choose another.",
                 "error"
             )
-
-            return redirect(
-                url_for(
-                    "booking.create_booking",
-                    provider_id=provider_id
-                )
-            )
+            return render_booking_form(provider, form_data)
 
         # Handle optional photo upload
         photo = request.files.get("photo")
@@ -186,13 +180,7 @@ def create_booking(provider_id):
                     "Only PNG, JPG, JPEG and WEBP images are allowed.",
                     "error"
                 )
-
-                return redirect(
-                    url_for(
-                        "booking.create_booking",
-                        provider_id=provider_id
-                    )
-                )
+                return render_booking_form(provider, form_data)
 
             photo_data = photo.read()
 
@@ -201,22 +189,14 @@ def create_booking(provider_id):
                     "Photo size must not exceed 5 MB.",
                     "error"
                 )
-
-                return redirect(
-                    url_for(
-                        "booking.create_booking",
-                        provider_id=provider_id
-                    )
-                )
+                return render_booking_form(provider, form_data)
 
             photo.seek(0)
 
             filename = secure_filename(photo.filename)
             extension = filename.rsplit(".", 1)[1].lower()
 
-            unique_filename = (
-                f"{uuid.uuid4().hex}.{extension}"
-            )
+            unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
             upload_folder = os.path.join(
                 current_app.root_path,
@@ -285,6 +265,7 @@ def create_booking(provider_id):
     except Exception as error:
         connection.rollback()
 
+        # Remove uploaded photo if booking submission fails
         if saved_photo_path:
             full_path = os.path.join(
                 current_app.root_path,
@@ -302,12 +283,13 @@ def create_booking(provider_id):
             "error"
         )
 
-        return redirect(
-            url_for(
-                "booking.create_booking",
-                provider_id=provider_id
+        if provider is not None:
+            return render_booking_form(
+                provider,
+                form_data if request.method == "POST" else {}
             )
-        )
+
+        return redirect(url_for("main.home"))
 
     finally:
         if cursor:
