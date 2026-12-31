@@ -227,7 +227,7 @@ class AdminController:
     def update_report(self, admin, report_id):
         check_csrf()
 
-        self.reportmodel.get_report(report_id) or abort(404)
+        report = self.reportmodel.get_report(report_id) or abort(404)
 
         status = request.form.get("status", "").strip().lower()
         admin_note = request.form.get("admin_note", "").strip()
@@ -241,8 +241,18 @@ class AdminController:
         except ValueError as error:
             flash(str(error), "error")
         else:
+            self.notificationmodel.add(
+                report["reporter_id"],
+                "Report status updated",
+                (
+                    f"Your report #{report_id} has been marked as "
+                    f"'{status}'."
+                    + (f" Admin note: {admin_note}" if admin_note else "")
+                )
+            )
+
             flash(
-                f"Report #{report_id} status updated successfully.",
+                f"Report #{report_id} status updated and reporter notified.",
                 "success"
             )
 
