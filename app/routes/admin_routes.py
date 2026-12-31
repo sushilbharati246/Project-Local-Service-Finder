@@ -24,3 +24,16 @@ admin_bp.add_url_rule("/users/<int:user_id>/suspend", endpoint="suspend_user",
                       view_func=adm(a.suspend_user), methods=P)
 admin_bp.add_url_rule("/users/<int:user_id>/reactivate", endpoint="reactivate_user",
                       view_func=adm(a.reactivate_user), methods=P)
+
+# Content report management
+admin_bp.add_url_rule(
+    "/reports",
+    endpoint="reports",
+    view_func=adm(a.reports)
+)
+admin_bp.add_url_rule(
+    "/reports/<int:report_id>/update",
+    endpoint="update_report",
+    view_func=adm(a.update_report),
+    methods=P
+)
