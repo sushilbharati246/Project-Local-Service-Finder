@@ -1,25 +1,159 @@
 {% extends "base.html" %}
+
 {% block title %}{{ tr('Find Providers') }}{% endblock %}
+
 {% block content %}
+
 <h1>{{ tr('Verified providers') }}</h1>
-<form class="filters" method="get">
-  <input name="q" value="{{ search }}" placeholder="{{ tr('Search name, category or location') }}">
-  <select name="category">
-    <option value="">{{ tr('All categories') }}</option>
-    {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
-  </select>
-  <button class="btn" type="submit">{{ tr('Search') }}</button>
+
+<form class="filters" method="get" id="provider-search-form">
+
+    <div class="provider-search-wrapper">
+
+        <input
+            type="text"
+            name="q"
+            id="provider-search-input"
+            value="{{ search }}"
+            placeholder="{{ tr('Search name, category or location') }}"
+            autocomplete="off"
+            data-suggestions-url="{{ url_for('profile.provider_suggestions') }}"
+        >
+
+        <div
+            id="provider-suggestions"
+            class="provider-suggestions"
+            role="listbox"
+            hidden
+        ></div>
+
+    </div>
+
+    <select name="category">
+        <option value="">{{ tr('All categories') }}</option>
+
+        {% for c in categories %}
+        <option value="{{ c }}" {{ 'selected' if c == category }}>
+            {{ c }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <button class="btn" type="submit">
+        {{ tr('Search') }}
+    </button>
+
 </form>
+
 <div class="cards">
-  {% for p in providers %}
-  <a class="card pcard" href="{{ url_for('profile.provider_profile', provider_id=p.id) }}">
-    {% if p.photo_id %}<img loading="lazy" decoding="async" class="avatar" src="{{ url_for('profile.media', media_id=p.photo_id) }}" alt="">
-    {% else %}<div class="avatar placeholder">{{ p.full_name[0] }}</div>{% endif %}
-    <b>{{ p.full_name }}</b> <span class="badge approved">&#10003; {{ tr('Verified') }}</span><br>
-    <span class="muted">{{ p.category }} &middot; {{ p.location }}</span><br>
-    {% if p.review_count %}<span class="star-on">&#9733;</span> {{ p.avg_rating }} <span class="muted">({{ p.review_count }})</span>
-    {% else %}<span class="muted">{{ tr('No reviews yet') }}</span>{% endif %}
-  </a>
-  {% else %}<div class="card">{{ tr('No providers found.') }}</div>{% endfor %}
+
+    {% for p in providers %}
+
+    <a class="card pcard"
+       href="{{ url_for('profile.provider_profile', provider_id=p.id) }}">
+
+        {% if p.photo_id %}
+
+        <img
+            loading="lazy"
+            decoding="async"
+            class="avatar"
+            src="{{ url_for('profile.media', media_id=p.photo_id) }}"
+            alt=""
+        >
+
+        {% else %}
+
+        <div class="avatar placeholder">
+            {{ p.full_name[0] }}
+        </div>
+
+        {% endif %}
+
+        <b>{{ p.full_name }}</b>
+
+        <span class="badge approved">
+            &#10003; {{ tr('Verified') }}
+        </span>
+
+        <br>
+
+        <span class="muted">
+            {{ p.category }} &middot; {{ p.location }}
+        </span>
+
+        <br>
+
+        {% if p.review_count %}
+
+        <span class="star-on">&#9733;</span>
+        {{ p.avg_rating }}
+
+        <span class="muted">
+            ({{ p.review_count }})
+        </span>
+
+        {% else %}
+
+        <span class="muted">
+            {{ tr('No reviews yet') }}
+        </span>
+
+        {% endif %}
+
+    </a>
+
+    {% else %}
+
+    <div class="card">
+        {{ tr('No providers found.') }}
+    </div>
+
+    {% endfor %}
+
 </div>
+
+<style>
+.provider-search-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+.provider-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+
+.provider-suggestion {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: white;
+    text-align: left;
+    cursor: pointer;
+}
+
+.provider-suggestion:hover,
+.provider-suggestion:focus {
+    background: #f1f5f9;
+}
+
+.provider-suggestion-type {
+    color: #777;
+    font-size: 12px;
+}
+</style>
+
+<script src="{{ asset_url('provider_search.js') }}" defer></script>
+
 {% endblock %}
