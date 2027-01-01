@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Book Service | Local Service Finder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+
+    <style>
+        .booking-container {
+            max-width: 550px;
+            margin: 40px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+        }
+
+        .booking-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .booking-btn:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="booking-container">
+
+        <h1>Book a Service</h1>
+
+        <h3>{{ provider.business_name }}</h3>
+        <p>{{ provider.location }}</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST"
+              action="{{ url_for('booking.create_booking', provider_id=provider.provider_id) }}"
+              enctype="multipart/form-data">
+
+            <div class="form-group">
+                <label for="service_name">Service Required</label>
+                <input
+                    type="text"
+                    id="service_name"
+                    name="service_name"
+                    placeholder="Enter the service you need"
+                    maxlength="150"
+                    value="{{ form_data.get('service_name', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="booking_date">Preferred Date</label>
+                <input
+                    type="date"
+                    id="booking_date"
+                    name="booking_date"
+                    min="{{ today }}"
+                    value="{{ form_data.get('booking_date', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="booking_time">Preferred Time</label>
+                <input
+                    type="time"
+                    id="booking_time"
+                    name="booking_time"
+                    value="{{ form_data.get('booking_time', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="address">Service Address</label>
+                <input
+                    type="text"
+                    id="address"
+                    name="address"
+                    placeholder="Enter the address where service is required"
+                    maxlength="255"
+                    value="{{ form_data.get('address', '') }}"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Additional Notes (Optional)</label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    rows="4"
+                    placeholder="Describe any additional requirements..."
+                >{{ form_data.get('notes', '') }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="photo">Upload Photo (Optional)</label>
+                <input
+                    type="file"
+                    id="photo"
+                    name="photo"
+                    accept="image/png,image/jpeg,image/webp"
+                >
+            </div>
+
+            <button type="submit" class="booking-btn">
+                Submit Booking Request
+            </button>
+
+        </form>
+
+        <p>
+            <a href="{{ url_for('main.home') }}">Back to Home</a>
+        </p>
+
+    </div>
+
+</body>
+</html>

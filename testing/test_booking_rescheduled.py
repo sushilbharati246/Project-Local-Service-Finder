@@ -19,6 +19,17 @@ def alerts(db):
             if 'INSERT INTO notifications' in call.args[0]]
 
 
+from app.models.availability import AvailabilityModel
+from app.models.schedule import Schedule
+
+
+def setUpModule():
+    # These tests cover other stories: give the provider no availability limits (US 1.4).
+    patcher = patch.object(AvailabilityModel, 'schedule', return_value=Schedule({}, []))
+    patcher.__enter__()  # not start(): patch.stopall() in other tests must not remove it
+    unittest.addModuleCleanup(patcher.__exit__, None, None, None)
+
+
 class RescheduleAlertTests(unittest.TestCase):
     def setUp(self):
         self.connection = Mock()

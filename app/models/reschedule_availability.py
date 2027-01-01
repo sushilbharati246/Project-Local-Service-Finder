@@ -2,6 +2,7 @@
 import re
 from datetime import datetime
 
+from .availability import AvailabilityModel
 from .base_model import BaseModel
 from .booking import BookingModel
 from .cancellation_policy import CancellationPolicy
@@ -106,6 +107,15 @@ class RescheduleAvailabilityModel(BaseModel):
             sql += " AND s.id=%s"
             args += (slot_id,)
         sql += " ORDER BY s.starts_at"
+        found = self.db.query(sql, args, one=one)
+        if not found:
+            return found
+        # US 1.4: hide published times that fall outside the provider's availability.
+        schedule = AvailabilityModel().schedule(booking['provider_id'])
+        allowed = lambda slot: schedule.allows(slot['starts_at'].date(), slot['starts_at'].time())
+        if one:
+            return found if allowed(found) else None
+        return [slot for slot in found if allowed(slot)]
         return self.db.query(sql, args, one=one)
 
     def available_for_booking(self, booking, current_time=None):
