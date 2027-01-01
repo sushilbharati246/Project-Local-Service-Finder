@@ -1,3 +1,4 @@
+
 """Provider verification, uploaded documents and notifications."""
 import pymysql
 
@@ -117,6 +118,7 @@ class NotificationModel(BaseModel):
 from .base_model import BaseModel
 from .user import now
 
+
 # A profile is public only when the admin approved it AND the account is active (US 9.1).
 _PUBLIC = (
     "SELECT p.id, p.user_id, p.category, p.experience_years, p.location, p.phone, "
@@ -143,7 +145,7 @@ class ProfileModel(BaseModel):
             sql += " AND p.category = %s"
             args.append(category)
         providers = self.db.query(sql + " ORDER BY u.full_name", args)
-        for p in providers:                      # small N+1, fine for a class project
+        for p in providers:
             p.update(self.rating_summary(p["id"]))
             p["photo_id"] = self.photo_id(p["id"])
         return providers
@@ -201,6 +203,27 @@ class ProfileModel(BaseModel):
             "VALUES (%s, %s, %s, %s, %s)", (provider_id, kind, stored_name, caption, now()))
 
     def add_review(self, provider_id, user_id, rating, comment):
-        self.db.execute(
+        if isinstance(rating, bool):
+            raise ValueError("Rating must be an integer between 1 and 5.")
+
+        if isinstance(rating, str):
+            if not rating.strip().isdigit():
+                raise ValueError("Rating must be an integer between 1 and 5.")
+            rating = int(rating.strip())
+        elif not isinstance(rating, int):
+            raise ValueError("Rating must be an integer between 1 and 5.")
+
+        if not 1 <= rating <= 5:
+            raise ValueError("Rating must be between 1 and 5.")
+
+        if not isinstance(comment, str):
+            raise ValueError("Comment must be text.")
+
+        comment = comment.strip()
+
+        if len(comment) > 500:
+            raise ValueError("Comment cannot exceed 500 characters.")
+
+        return self.db.execute(
             "INSERT INTO reviews (provider_id, user_id, rating, comment, created_at) "
             "VALUES (%s, %s, %s, %s, %s)", (provider_id, user_id, rating, comment, now()))
