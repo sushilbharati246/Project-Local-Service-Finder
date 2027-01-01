@@ -23,8 +23,9 @@ from app.models.user import UserModel
 
 
 class ProviderRegistrationController:
+
     MAX_DOCUMENTS = 5
-    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+    MAX_FILE_SIZE = 10 * 1024 * 1024
 
     def __init__(self):
         self.usermodel = UserModel()
@@ -169,6 +170,7 @@ class ProviderRegistrationController:
 
     def _prepare_uploads(self):
         photo = request.files.get("profile_photo")
+
         documents = [
             upload
             for upload in request.files.getlist("verification_documents")
@@ -179,13 +181,16 @@ class ProviderRegistrationController:
             "ALLOWED_PHOTO_EXTENSIONS",
             {"jpg", "jpeg", "png"},
         )
+
         document_extensions = self._allowed_extensions(
             "ALLOWED_DOCUMENT_EXTENSIONS",
             {"pdf", "jpg", "jpeg", "png"},
         )
 
         photo_name, photo_extension = self._validate_upload(
-            photo, photo_extensions, "profile photo"
+            photo,
+            photo_extensions,
+            "profile photo"
         )
 
         if not documents:
@@ -200,7 +205,9 @@ class ProviderRegistrationController:
 
         for upload in documents:
             original_name, extension = self._validate_upload(
-                upload, document_extensions, "verification document"
+                upload,
+                document_extensions,
+                "verification document"
             )
 
             prepared_documents.append({
@@ -212,7 +219,9 @@ class ProviderRegistrationController:
         return {
             "photo": photo,
             "photo_original_name": photo_name,
-            "photo_stored_name": f"providers/photos/{uuid.uuid4().hex}.{photo_extension}",
+            "photo_stored_name": (
+                f"providers/photos/{uuid.uuid4().hex}.{photo_extension}"
+            ),
             "documents": prepared_documents,
         }
 
@@ -256,8 +265,13 @@ class ProviderRegistrationController:
             flash("You are already logged in.", "info")
             return redirect(url_for("user.home"))
 
+        categories = self.providermodel.active_categories()
+
         if request.method == "GET":
-            return render_template("provider/register.html")
+            return render_template(
+                "provider/register.html",
+                categories=categories
+            )
 
         check_csrf()
         saved_paths = []
@@ -272,6 +286,11 @@ class ProviderRegistrationController:
                 location,
                 phone,
             ) = self._profile_values(request.form)
+
+            if not self.providermodel.category_exists(category):
+                raise ValueError(
+                    "Please select a valid active service category."
+                )
 
             services = self._services_from_form(request.form)
             uploads = self._prepare_uploads()
@@ -300,7 +319,11 @@ class ProviderRegistrationController:
                 )
 
                 provider_id = self.providermodel.create(
-                    user_id, category, experience, location, phone
+                    user_id,
+                    category,
+                    experience,
+                    location,
+                    phone
                 )
 
                 for service in services:
@@ -329,26 +352,34 @@ class ProviderRegistrationController:
                 "Your provider profile has been submitted and is pending admin verification.",
                 "success",
             )
+
             return redirect(url_for("user.login"))
 
         except ValueError as error:
             self._remove_saved_files(saved_paths)
+
             flash(str(error), "error")
+
             return render_template(
                 "provider/register.html",
                 form=request.form,
+                categories=self.providermodel.active_categories(),
             ), 400
 
         except Exception:
             self._remove_saved_files(saved_paths)
+
             current_app.logger.exception("Provider registration failed.")
+
             flash(
                 "We could not complete your registration. Please try again.",
                 "error",
             )
+
             return render_template(
                 "provider/register.html",
                 form=request.form,
+                categories=self.providermodel.active_categories(),
             ), 500
 
     def edit(self, user):
@@ -361,12 +392,15 @@ class ProviderRegistrationController:
         if not provider:
             abort(404)
 
+        categories = self.providermodel.active_categories()
+
         if request.method == "GET":
             return render_template(
                 "provider/edit_profile.html",
                 user=user,
                 p=provider,
                 services=self.providermodel.services_for_provider(provider["id"]),
+                categories=categories,
             )
 
         check_csrf()
@@ -384,13 +418,21 @@ class ProviderRegistrationController:
 
             if not all([name, category, location, phone]):
                 raise ValueError("Please complete all required profile fields.")
+
             if (
                 len(name) > 120
                 or len(category) > 80
                 or len(location) > 150
                 or len(phone) > 30
-                ):
-                raise ValueError("One or more profile fields are longer than allowed.")
+            ):
+                raise ValueError(
+                    "One or more profile fields are longer than allowed."
+                )
+
+            if not self.providermodel.category_exists(category):
+                raise ValueError(
+                    "Please select a valid active service category."
+                )
 
             if experience < 0 or experience > 60:
                 raise ValueError("Experience must be between 0 and 60 years.")
@@ -399,7 +441,9 @@ class ProviderRegistrationController:
 
             with self.usermodel.db.transaction():
                 self.usermodel.update_provider_account(
-                    user["id"], name, phone
+                    user["id"],
+                    name,
+                    phone
                 )
 
                 self.providermodel.update_profile(
@@ -413,8 +457,10 @@ class ProviderRegistrationController:
                 for service in services:
                     if service.get("delete"):
                         self.providermodel.delete_service(
-                            provider["id"], int(service["id"])
+                            provider["id"],
+                            int(service["id"])
                         )
+
                     elif service["id"]:
                         self.providermodel.update_service(
                             provider["id"],
@@ -423,6 +469,7 @@ class ProviderRegistrationController:
                             service["description"],
                             service["price"],
                         )
+
                     else:
                         self.providermodel.add_service(
                             provider["id"],
@@ -432,13 +479,16 @@ class ProviderRegistrationController:
                         )
 
             flash("Your provider profile has been updated.", "success")
+
             return redirect(url_for("provider_profile.edit"))
 
         except ValueError as error:
             flash(str(error), "error")
+
             return render_template(
                 "provider/edit_profile.html",
                 user=user,
                 p=provider,
                 services=self.providermodel.services_for_provider(provider["id"]),
+                categories=self.providermodel.active_categories(),
             ), 400

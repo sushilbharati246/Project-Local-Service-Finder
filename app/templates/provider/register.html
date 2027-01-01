@@ -19,7 +19,6 @@
 
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 
-    <!-- ACCOUNT DETAILS -->
     <h3>{{ tr('Account details') }}</h3>
 
     <label for="full_name">{{ tr('Full name') }} *</label>
@@ -51,34 +50,22 @@
       autocomplete="new-password"
     >
 
-    <!-- PROVIDER DETAILS -->
     <h3>{{ tr('Provider details') }}</h3>
 
     <label for="category">{{ tr('Service category') }} *</label>
 
-    {% if categories %}
-      <select id="category" name="category" required>
-        <option value="">Choose a category</option>
+    <select id="category" name="category" required>
+      <option value="">Choose a category</option>
 
-        {% for c in categories %}
-          <option
-    value="{{ c['name'] }}"
-    {{ 'selected' if form and form.get('category') == c['name'] }}
->
-    {{ c['name'] }}
-</option>
-        {% endfor %}
-      </select>
-    {% else %}
-      <input
-        id="category"
-        name="category"
-        maxlength="80"
-        placeholder="{{ tr('e.g. Plumber, Electrician, Tutor') }}"
-        required
-        value="{{ form.get('category', '') if form else '' }}"
-      >
-    {% endif %}
+      {% for c in categories %}
+        <option
+          value="{{ c['name'] }}"
+          {{ 'selected' if form and form.get('category') == c['name'] }}
+        >
+          {{ c['name'] }}
+        </option>
+      {% endfor %}
+    </select>
 
     <label for="experience_years">
       {{ tr('Years of experience') }} *
@@ -115,7 +102,6 @@
       value="{{ form.get('phone', '') if form else '' }}"
     >
 
-    <!-- PROFILE PHOTO -->
     <h3>{{ tr('Profile photo') }}</h3>
 
     <p class="muted">
@@ -149,7 +135,6 @@
       >
     </div>
 
-    <!-- VERIFICATION DOCUMENTS -->
     <h3>{{ tr('Verification documents') }}</h3>
 
     <p class="muted">
@@ -176,7 +161,6 @@
       No documents selected.
     </p>
 
-    <!-- SERVICES -->
     <h3>{{ tr('Your services and prices') }}</h3>
 
     <p class="muted">
@@ -236,7 +220,6 @@
       </button>
     </p>
 
-    <!-- SUBMIT -->
     <p>
       <button class="btn" type="submit">
         {{ tr('Submit provider profile') }}
@@ -255,6 +238,7 @@
 document.addEventListener("DOMContentLoaded", function () {
 
   // SERVICE ROW MANAGEMENT
+
   const rows = document.getElementById("service-rows");
   const addServiceButton = document.getElementById("add-service");
 
@@ -290,6 +274,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // PROFILE PHOTO PREVIEW
+
   const photoInput = document.getElementById("profile_photo");
   const photoPreview = document.getElementById("photo-preview");
   const photoPreviewContainer = document.getElementById(
@@ -334,6 +319,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // VERIFICATION DOCUMENT SELECTION
+
   const documentInput = document.getElementById(
     "verification_documents"
   );
