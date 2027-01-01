@@ -160,6 +160,28 @@ class BookingController:
 
         return redirect(url_for('booking.incoming'))
 
+    def complete(self, user, booking_id):
+        """Mark an owned confirmed booking as completed."""
+        check_csrf()
+
+        result = self.bookingmodel.complete(booking_id, user['id'])
+
+        if result == 'missing':
+            abort(404)
+
+        if result == 'invalid':
+            flash(
+                'Only confirmed bookings can be marked as completed.',
+                'error'
+            )
+        else:
+            flash(
+                'Service marked as completed. The customer has been notified.',
+                'success'
+            )
+
+        return redirect(url_for('booking.incoming'))
+
     def my_bookings(self, user):
         items = self.bookingmodel.for_customer(user['id'])
 

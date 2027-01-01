@@ -311,3 +311,45 @@ Potential future enhancements include:
 - Customer reviews and ratings.
 - Improved notification delivery.
 - Additional administrative reporting.
+## 11. Content Reporting — US 6.2
+
+Customers can report fake, misleading or inappropriate providers and reviews.
+
+### Customer features
+
+- Report a provider from the provider profile.
+- Report an individual review.
+- Select a reporting reason:
+  - Fake or misleading
+  - Inappropriate content
+  - Spam
+  - Harassment or abuse
+  - Other
+- Provide optional additional details (maximum 1000 characters).
+- Receive confirmation after submitting a report.
+
+### Administrator features
+
+- View submitted content reports.
+- Filter reports by status.
+- Update report status:
+  - Open
+  - Reviewing
+  - Resolved
+  - Dismissed
+- Add an optional administrator note.
+- Automatically notify the reporting customer when the report status changes.
+
+### Report validation and security
+
+- Only authenticated users can submit reports.
+- CSRF protection is applied to report submission and status updates.
+- Invalid targets and reporting reasons are rejected.
+- Report details and administrator notes are limited to 1000 characters.
+
+### Run content report tests
+
+```powershell
+python -m unittest testing.test_content_reports -v
+
+```
