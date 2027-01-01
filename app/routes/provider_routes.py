@@ -1,3 +1,4 @@
+
 from flask import Blueprint
 
 from app.controllers.provider_controller import ProviderController
@@ -13,9 +14,9 @@ profile_bp.add_url_rule(
 )
 
 profile_bp.add_url_rule(
-    "/providers/suggestions",
-    endpoint="provider_suggestions",
-    view_func=c.provider_suggestions
+    "/providers/nearby",
+    endpoint="nearby_providers",
+    view_func=c.nearby_providers
 )
 
 profile_bp.add_url_rule(
