@@ -1,4 +1,3 @@
-
 """Provider discovery, search, filtering and public profiles."""
 
 import os
@@ -73,6 +72,9 @@ class ProviderController:
 
         suggestions = self.searchmodel.suggestions(query)
         return jsonify(suggestions)
+
+    def nearby_page(self):
+        return render_template("provider/nearby.html")
 
     def nearby_providers(self):
         user_id = session.get("user_id")

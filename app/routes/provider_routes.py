@@ -19,6 +19,12 @@ profile_bp.add_url_rule(
 )
 
 profile_bp.add_url_rule(
+    "/providers/nearby-search",
+    endpoint="nearby_page",
+    view_func=c.nearby_page
+)
+
+profile_bp.add_url_rule(
     "/providers/nearby",
     endpoint="nearby_providers",
     view_func=c.nearby_providers
