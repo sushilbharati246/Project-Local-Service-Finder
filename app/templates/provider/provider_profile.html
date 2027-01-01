@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}{{ p.full_name }} - {{ p.category }}{% endblock %}
 {% block content %}
@@ -24,7 +25,11 @@
     <div class="actions">
       <a class="btn" href="{{ url_for('booking.book', provider_id=p.id) }}">{{ tr('Book service') }}</a>
       {% if p.phone %}<a class="btn grey" href="tel:{{ p.phone }}">{{ tr('Call {phone}', phone=p.phone) }}</a>{% endif %}
-      <a class="btn grey" href="/messages/{{ p.id }}">{{ tr('Message') }}</a>
+      {% if p.email %}
+        <a class="btn grey" href="mailto:{{ p.email }}">{{ tr('Message') }}</a>
+      {% else %}
+        <span class="btn grey" aria-disabled="true">{{ tr('Email not available') }}</span>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -44,7 +49,7 @@
     <dl>
       <dt>{{ tr('Location') }}</dt><dd>{{ p.location }}</dd>
       <dt>{{ tr('Phone') }}</dt><dd>{{ p.phone or tr('Not shared') }}</dd>
-      <dt>{{ tr('Email') }}</dt><dd>{{ p.email }}</dd>
+      <dt>{{ tr('Email') }}</dt><dd>{{ p.email or tr('Not shared') }}</dd>
       <dt>{{ tr('Category') }}</dt><dd>{{ p.category }}</dd>
       {% if min_price is not none %}<dt>{{ tr('Starting from') }}</dt><dd>{{ tr('Rs.') }} {{ '{:,}'.format(min_price) }}</dd>{% endif %}
     </dl>
