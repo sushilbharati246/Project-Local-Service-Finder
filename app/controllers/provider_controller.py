@@ -12,6 +12,7 @@ from flask import (
     session
 )
 
+from app.models.availability import AvailabilityModel
 from app.models.provider import ProfileModel
 from app.models.search_model import SearchModel
 from app.models.consentmodel import ConsentModel
@@ -45,6 +46,10 @@ class ProviderController:
         if sort not in ("name", "rating", "price_low", "price_high"):
             sort = "name"
 
+class ProviderController:
+    def __init__(self):
+        self.profilemodel = ProfileModel()
+        self.availability = AvailabilityModel()
         providers = self.profilemodel.list_public(
             search=search,
             category=category,
@@ -157,6 +162,7 @@ class ProviderController:
             p=provider,
             services=services,
             min_price=min(prices) if prices else None,
+            schedule=self.availability.schedule(provider_id),
             photo_id=self.profilemodel.photo_id(provider_id),
             portfolio=self.profilemodel.portfolio(provider_id),
             rating=self.profilemodel.rating_summary(provider_id),

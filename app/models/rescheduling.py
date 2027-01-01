@@ -1,6 +1,7 @@
 """US 5.3 Part 7 and US 8.1 Part 4. Apply a reviewed appointment change in one MySQL transaction."""
 from datetime import datetime
 
+from .availability import AvailabilityModel
 from .base_model import BaseModel
 from .booking_inbox import BookingInbox
 from .booking import BookingModel
@@ -49,6 +50,8 @@ class ReschedulingModel(BaseModel):
             if (new.isoformat() != preview['proposed'] or new == old
                     or new.second or new.microsecond):
                 return 'unavailable'
+            if (BookingModel().start_occupied(provider_id, new.date(), new.time())
+                    or not AvailabilityModel().schedule(provider_id).allows(new.date(), new.time())):
             if BookingModel().start_occupied(provider_id, new.date(), new.time()):
                 return 'unavailable'
             # A lock wait can take an appointment past its start.
