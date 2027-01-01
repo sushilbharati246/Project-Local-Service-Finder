@@ -1,3 +1,4 @@
+
 """US 5.2 - MySQL booking requests and atomic notifications."""
 from datetime import datetime
 from uuid import uuid4
@@ -100,6 +101,38 @@ class BookingModel(BaseModel):
             else:
                 BookingInbox().notify_declined(item, reason)
             return 'updated'
+
+    def complete(self, booking_id, provider_user_id):
+        """Allow only the owning provider to complete a confirmed booking."""
+        with self.db.transaction():
+            item = self.db.query(
+                """SELECT b.status, b.customer_id, b.reference, b.service_name
+                   FROM bookings b
+                   JOIN providers p ON p.id = b.provider_id
+                   WHERE b.id = %s AND p.user_id = %s
+                   FOR UPDATE""",
+                (booking_id, provider_user_id),
+                one=True
+            )
+
+            if not item:
+                return 'missing'
+
+            if item['status'] != 'confirmed':
+                return 'invalid'
+
+            self.db.execute(
+                "UPDATE bookings SET status = %s WHERE id = %s",
+                ('completed', booking_id)
+            )
+
+            NotificationModel().add(
+                item['customer_id'],
+                'Service completed',
+                f'{item["reference"]}: Your {item["service_name"]} service has been marked completed. You can now leave a review.'
+            )
+
+            return 'completed'
 
     def cancel(self, booking_id, customer_id, reason, *, reviewed=None):
         """Re-check policy under a row lock; save cancellation and notification atomically."""
