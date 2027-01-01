@@ -93,5 +93,18 @@ dl{display:grid;grid-template-columns:140px 1fr;gap:6px;margin:0}dt{color:var(--
 }
 #provider-requests .booking-card:target { scroll-margin-top: 20px; }
 
-/* US 1.2 - provider registration and profile editing */
-.provider-form{max-width:720px;margin:24px auto}.provider-form label{display:block;margin:12px 0 5px}.provider-form h3{margin-top:24px}.provider-form .service-row{background:var(--bg, #fff);margin:12px 0;padding:14px}.provider-form .service-row .inline{display:flex;align-items:center;gap:8px}
+/* US 8.2 Part 2 - provider travel status */
+.travelling{background:#dbeafe;color:#1e40af}.arrived{background:#d9f2df;color:var(--green)}
+.tracking-state{margin:12px 0 0}
+
+/* US 8.2 Part 3 - live location sharing note */
+.tracking-live .muted{margin:4px 0 0;font-size:13px}
+[data-track-status]{font-size:14px}
+
+/* US 8.2 Part 4 - customer tracking map */
+.tracking-map{height:360px;border-radius:8px;border:1px solid #d1d5db;margin:12px 0;z-index:0}
+.tracking-headline{font-size:18px;font-weight:600;margin:0 0 4px}
+@media (max-width:600px){.tracking-map{height:300px}}
+
+/* US 8.2 Part 5 - estimated arrival */
+.tracking-eta{font-size:17px;margin:0 0 4px;color:var(--green)}

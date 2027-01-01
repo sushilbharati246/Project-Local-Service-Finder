@@ -53,9 +53,11 @@ class CancellationTransactionTests(unittest.TestCase):
                 self.assertEqual(args, (11, 2))
                 self.assertTrue(self.db.query.call_args.kwargs['one'])
                 # Status update, provider notice, and (US 8.1 Part 5) customer receipt.
-                self.assertEqual(self.db.execute.call_count, 3)
-                (sql, args), (notification_sql, notification_args), (receipt_sql, receipt_args) = [
+                self.assertEqual(self.db.execute.call_count, 4)    # + US 8.2 Part 7: stop tracking
+                (sql, args), (notification_sql, notification_args), (receipt_sql, receipt_args), tracking = [
                     call.args for call in self.db.execute.call_args_list]
+                self.assertIn('UPDATE booking_tracking SET status=%s', tracking[0])        # US 8.2 Part 7
+                self.assertEqual(tracking[1][2:], (11, 'travelling'))
                 self.assertIn('UPDATE bookings SET status=%s, cancellation_reason=%s, cancelled_at=%s', sql)
                 self.assertNotIn('decline_reason=', sql)
                 self.assertNotIn('decided_at=', sql)
@@ -96,7 +98,7 @@ class CancellationTransactionTests(unittest.TestCase):
         self.assertEqual(self.model.cancel(11, 2, 'change')[0], 'cancelled')
         self.db.query.return_value = booking_record('cancelled')
         self.assertEqual(self.model.cancel(11, 2, 'change')[0], 'invalid')
-        self.assertEqual(self.db.execute.call_count, 3)
+        self.assertEqual(self.db.execute.call_count, 4)    # + US 8.2 Part 7: stop tracking
 
     def test_notification_failure_rolls_back(self):
         self.db.execute.side_effect = [0, RuntimeError('Notification insert failed')]

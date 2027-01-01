@@ -1,12 +1,14 @@
 """US 5.3 Part 7 and US 8.1 Part 4. Apply a reviewed appointment change in one MySQL transaction."""
 from datetime import datetime
 
+from .availability import AvailabilityModel
 from .base_model import BaseModel
 from .booking_inbox import BookingInbox
 from .booking import BookingModel
 from .cancellation_policy import CancellationPolicy
 from .provider import NotificationModel
 from .reschedule_availability import ReschedulingPolicy
+from .tracking import TrackingModel
 
 
 class ReschedulingModel(BaseModel):
@@ -48,6 +50,8 @@ class ReschedulingModel(BaseModel):
             if (new.isoformat() != preview['proposed'] or new == old
                     or new.second or new.microsecond):
                 return 'unavailable'
+            if (BookingModel().start_occupied(provider_id, new.date(), new.time())
+                    or not AvailabilityModel().schedule(provider_id).allows(new.date(), new.time())):
             if BookingModel().start_occupied(provider_id, new.date(), new.time()):
                 return 'unavailable'
             # A lock wait can take an appointment past its start.
@@ -72,4 +76,5 @@ class ReschedulingModel(BaseModel):
             # The customer gets their own confirmation in the same transaction.
             # If either alert fails, the move and slot change are rolled back too.
             BookingInbox().notify_rescheduled(customer_id, booking, old, new)
+            TrackingModel().reset_for_reschedule(booking_id)       # US 8.2 Part 7
         return 'rescheduled'

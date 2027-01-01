@@ -1,5 +1,4 @@
 """US 8.2 Part 2. Test that a provider can start travelling to a confirmed booking."""
-import sqlite3
 import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
@@ -10,30 +9,15 @@ from app.models.booking import BookingModel
 from app.models.language import LanguageCatalog
 from app.models.tracking import TrackingModel
 from testing.test_booking_cancellation import booking_record
-from testing.test_tracking import SqliteDb as TrackingDb
+from testing.fake_mysql import FakeDb
 
 NOW = datetime(2030, 1, 15, 7, 0, 0)
 TODAY = date(2030, 1, 15)
 
 
-class SqliteDb(TrackingDb):
-    def __init__(self):
-        super().__init__()
-        self.con.executescript('''
-            CREATE TABLE providers (id INTEGER PRIMARY KEY, user_id INT);
-            CREATE TABLE bookings (id INTEGER PRIMARY KEY, provider_id INT, status TEXT,
-                service_date TEXT, service_time TEXT);
-            INSERT INTO providers VALUES (3, 8), (4, 9);''')
-
-    def book(self, booking_id, status='confirmed', day=TODAY, clock='09:30:00', provider_id=3):
-        self.con.execute('INSERT INTO bookings VALUES (?,?,?,?,?)',
-                         (booking_id, provider_id, status, f'{day}', clock))
-
-
 class StartTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -111,8 +95,7 @@ class StartTests(unittest.TestCase):
 
 class AnnotateTests(unittest.TestCase):
     def setUp(self):
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         patcher = patch('app.models.base_model.get_db', return_value=self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -132,6 +115,12 @@ class AnnotateTests(unittest.TestCase):
         self.assertEqual(got, {1: (None, True), 2: ('travelling', False), 3: ('arrived', False),
                                4: (None, False), 5: (None, False)})
 
+    def test_start_time_is_added_for_a_started_trip(self):
+        items = [self.row(1), self.row(2)]
+        self.model.start_for_provider(2, 8, NOW)
+        got = {i['id']: i['travel_started_at'] for i in self.model.annotate(items, NOW)}
+        self.assertEqual(got, {1: None, 2: NOW})
+
     def test_no_query_when_nothing_is_confirmed(self):
         with patch.object(self.db, 'query') as query:
             items = self.model.annotate([{'id': 1, 'status': 'pending'}], NOW)
@@ -143,8 +132,7 @@ class RouteTests(unittest.TestCase):
     def setUp(self):
         from app import create_app
         from app.models.user import UserModel
-        self.db = SqliteDb()
-        self.addCleanup(self.db.con.close)
+        self.db = FakeDb()
         today = date.today()
         self.db.book(11, day=today)
         self.db.book(12, status='pending', day=today)

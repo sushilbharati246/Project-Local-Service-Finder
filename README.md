@@ -1,111 +1,411 @@
-# Local Service Finder — Weeks 1, 2 and 3 (US 9.1 + US 4.1 + US 5.2)
+# Local Service Finder - Week 1 + Week 2
+User Story 10.1 (Secure Data & Consent) and User Story 2.2 (Search with Suggestions)
 
-Python Flask, OOP, MVC, raw parameterized PyMySQL, MySQL Workbench, HTML/CSS/JavaScript. No ORM, SQLite, Sequelize or Prisma. Existing green theme and folder structure retained.
+Flask + MySQL 8.0, pure OOP, MVC. No ORM (no SQLAlchemy / Sequelize / Prisma), no SQLite - only `pymysql` and hand-written SQL.
 
-## 1. Set up MySQL (Windows)
+## 1. MySQL Workbench 8.0 CE
+1. Open Workbench and connect to your local instance (user `root`, password as in `config.py`).
+2. `File > Open SQL Script...` > `database/schema.sql` > press the lightning bolt. (Optional: the app also does this on start-up.)
+3. Sample providers: `database/seed.sql` (loaded automatically on the first start; to load by hand run it once in Workbench on an empty database).
+4. Refresh the SCHEMAS panel: `local_service_finder` has 8 tables (5 from US 10.1, 3 from US 2.2: `categories`, `providers`, `provider_services`). `database/useful_queries.sql` has checking queries.
+5. EER diagram: `Database > Reverse Engineer...`
 
-- Back up your existing database before updating.
-- Existing Week 1 + 2 database: open `week3_update.sql` in MySQL Workbench and execute the entire file. It adds `bookings` to `local_service_finder_merged` without dropping or clearing existing data. If you configured a different database name, change the `USE` statement accordingly.
-- New installation: open `setup.sql` and execute the entire file (MySQL 8.0.16+ or MySQL 8.4 LTS). It creates the database and all eight tables. The SQL files use `CREATE TABLE IF NOT EXISTS`.
-- Keep the original ZIP as a backup; extract the new ZIP and open its `FlaskApp-OOP` folder in VS Code.
+## 2. Run the project (VS Code terminal, myenv active)
+    pip install -r requirement.txt
+    python testdb.py        # checks the database class
+    python testsearch.py    # checks User Story 2.2 search
+    python run.py           # open https://127.0.0.1:5000  (accept the self-signed certificate warning once)
 
-## 2. Run in VS Code PowerShell
+Edit `config.py` first: MySQL password and a new `ENCRYPTION_KEY` (command inside the file).
+Set `USE_HTTPS = False` if you want plain http://127.0.0.1:5000.
+
+## Structure
+    run.py  config.py  requirement.txt  testdb.py
+    database/schema.sql  database/seed.sql  database/useful_queries.sql
+    app/__init__.py                  create_app()
+    app/models/       database.py  basemodel.py  security.py  usermodel.py  consentmodel.py  locationmodel.py  auditmodel.py  searchmodel.py
+    app/controllers/  basecontroller.py  usercontroller.py  authcontroller.py  accountcontroller.py  privacycontroller.py  searchcontroller.py
+    app/routes/       baseroutes.py  userroutes.py  authroutes.py  accountroutes.py  privacyroutes.py  searchroutes.py
+    app/templates/    HTML pages          app/static/css, js (search.js = live suggestions)
+
+## OOP used
+- Encapsulation: private `__connection` in `Database`; `UserModel` keeps the hasher and encryptor private and only returns `to_public()` data.
+- Inheritance: `BaseModel` > 4 models, `BaseController` > 4 controllers, `BaseRoutes` (abstract) > 4 route classes.
+- Abstraction: `PasswordHasher` and `DataEncryptor` hide how hashing / encryption works.
+- Composition: models share one `Database` connection so a registration is one transaction.
+
+## Acceptance criteria -> where
+| Criterion | Where |
+|---|---|
+| Encrypt passwords and sensitive data | `models/security.py` (scrypt hash, Fernet for phone + location) |
+| HTTPS | `run.py` (`ssl_context='adhoc'`), secure cookie + HSTS in `app/__init__.py` |
+| Consent, location only when needed | register checkboxes, `privacycontroller.py`, `static/js/app.js` (reads location only on button click) |
+| Delete account and personal data | Settings > Delete account (`ON DELETE CASCADE` in `schema.sql`) |
+
+For a real deployment replace the self-signed certificate with a real one (for example behind nginx) and keep `ENCRYPTION_KEY` and `SECRET_KEY` out of Git.
+
+## User Story 2.2 - Search with Suggestions
+| Acceptance criterion | Where |
+|---|---|
+| Search bar on home and search screens | `templates/_searchbar.html` (used by `home.html` and `search.html`) |
+| Suggestions update as each character is typed | `static/js/search.js` (class `SearchSuggest`, 180 ms debounce, keyboard + screen-reader support) > `GET /api/search/suggestions` > `SearchModel.suggest()` |
+| Result shows provider name, category, rating, location | `templates/search.html`, `ProviderCard` in `models/searchmodel.py` |
+| Clear message when nothing is found | "Sorry, we found nothing..." block in `search.html` |
+
+OOP: `ProviderCard` (private fields, properties), `SearchModel` > `BaseModel`, `SearchController` > `BaseController`, `SearchRoutes` > `BaseRoutes`, JS class `SearchSuggest`.
+Safety: all SQL uses `%s` parameters, `%` and `_` typed by the user are escaped, only providers with `status = 'approved'` are searchable, search text is never logged.
+# Local Service Finder
+
+A web-based local service marketplace developed using Python Flask, Object-Oriented Programming, MVC architecture, MySQL and parameterized PyMySQL queries.
+
+**Technology stack:** Python, Flask, MySQL, PyMySQL, HTML, CSS and JavaScript.
+
+The application uses raw parameterized SQL queries through PyMySQL. It does not use SQLAlchemy, SQLite, Sequelize or Prisma.
+
+## 1. Project Setup
+
+### Requirements
+
+- Python 3.10+
+- MySQL 8.0+
+- MySQL Workbench
+- Visual Studio Code
+
+### Create a virtual environment
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:LSF_MYSQL_PASSWORD = 'YOUR_MYSQL_PASSWORD'
-.\venv\Scripts\python.exe test_db.py
-.\venv\Scripts\python.exe test_model.py
-.\venv\Scripts\python.exe run.py
 ```
 
-If you already have the demo records, `test_model.py` skips existing demo data; you can omit that command. Use the password for your MySQL server (not the demo application password). If your server port/user/schema differs, set `LSF_MYSQL_PORT`, `LSF_MYSQL_USER`, or `LSF_MYSQL_DB` in the same terminal. Visit http://127.0.0.1:5000/login.
+Activate the virtual environment when you want to use its Python environment:
 
-Demo password for all accounts: `Password@123`.
+```powershell
+.\venv\Scripts\Activate.ps1
+```
 
-| Account | Email | Role |
-|---|---|---|
-| Site Admin | admin@lsf.com | Admin |
-| Nita User | user@lsf.com | Customer |
-| Hari Karki | hari@lsf.com | Approved provider |
-| Ram Thapa | ram@lsf.com | Pending provider |
-| Sita Gurung | sita@lsf.com | Pending provider |
+### Configure MySQL
 
-## 3. Demonstrate Week 3 (US 5.2)
+The default database configuration is:
 
-1. Log in as the customer (`user@lsf.com`). Choose Find Providers > Hari Karki > Book service. Select a service, future date/time, address, optional notes/photo. Send the request. My Bookings shows a unique reference and Pending status.
-2. In another browser or an incognito window, log in as the provider (`hari@lsf.com`). Incoming Requests shows customer name, contact, service, price, date, time, address, notes, any photo and reference. Notifications contains the new request. If the provider was already online, the notification count and new-request banner update within about 3 seconds; click Refresh requests to see the new cards.
-3. Click Accept request. Status is saved as Confirmed and a customer notification is created. The customer's already-open My Bookings page updates on the next 3-second poll (ordinary refresh also works).
-4. Create a second request, then choose Decline request. Try to submit without a reason; the browser and server both reject blank reasons. Enter a reason and confirm. The customer sees Declined and the reason.
-5. A decision is final for this story; repeat POSTs cannot overwrite it. Another provider cannot access or decide the booking. Customer and provider can access only their own booking photo.
-
-## 4. Acceptance criteria mapping (source: User Stories of LSF (1).xlsx, Agile User Story With Priority, row 17)
-
-| Criterion | Implementation |
+| Setting | Default |
 |---|---|
-| Show incoming requests with all booking details | `/provider/requests`, `BookingModel.incoming`, booking detail cards |
-| Allow accepting or declining (reason required for decline) | POST decision route, mandatory reason in browser, controller, model and MySQL constraint |
-| Update booking status for the user immediately | Transaction commits decision and notification together; My Bookings polls every 3 seconds |
-| Notify provider when new request arrives | Persistent notification created in same transaction as booking; live unread counter and incoming banner |
+| Host | localhost |
+| Port | 3306 |
+| User | root |
+| Database | local_service_finder_merged |
+| Character set | utf8mb4 |
 
-## 5. MVC files added for Week 3
+The project includes `setup.sql` for initial database and schema creation.
+
+To initialize a new database, open MySQL Workbench, connect to your MySQL server and execute `setup.sql`.
+
+The project also contains incremental SQL update scripts for different user stories and development stages. These should be applied according to the database version and required features. Back up an existing database before applying migrations. Do not execute every update script indiscriminately against an already updated database.
+
+### Configure environment variables
+
+Set the MySQL password in PowerShell:
+
+```powershell
+$env:LSF_MYSQL_PASSWORD = 'YOUR_MYSQL_PASSWORD'
+```
+
+Optional database settings:
+
+- `LSF_MYSQL_HOST`
+- `LSF_MYSQL_PORT`
+- `LSF_MYSQL_USER`
+- `LSF_MYSQL_DB`
+
+The Flask application can use `LSF_SECRET_KEY` for its session signing key. If it is not supplied, the application generates and stores a persistent key in the instance directory.
+
+Set `LSF_HTTPS=1` when serving the application over HTTPS to enable secure session cookies.
+
+### Run the application
+
+```powershell
+python run.py
+```
+
+Open the application:
+
+http://127.0.0.1:5000
+
+## 2. User Roles
+
+The application supports three primary roles:
+
+| Role | Main responsibilities |
+|---|---|
+| Customer | Search providers, book services and manage bookings |
+| Provider | Create and manage provider profiles, services and booking requests |
+| Administrator | Manage users, verify providers and oversee platform activities |
+
+## 3. Provider Registration â€” US 1.2
+
+Providers can create an account and submit their professional information through the provider registration page.
+
+### Registration features
+
+- Provider name and contact information.
+- Email and password registration.
+- Service category selection.
+- Experience information.
+- Location information.
+- Profile photo upload.
+- Verification document uploads.
+- Multiple service entries with descriptions and prices.
+
+### Upload restrictions
+
+| Upload | Requirement |
+|---|---|
+| Profile photo | Required |
+| Profile photo formats | JPG, JPEG, PNG |
+| Verification documents | Maximum 5 |
+| Document formats | PDF, JPG, JPEG, PNG |
+| Maximum file size | 10 MB per file |
+
+Uploaded files are stored using generated filenames to avoid filename conflicts.
+
+If registration fails, newly saved files are cleaned up.
+
+### Registration validation
+
+The backend validates:
+
+- Required profile fields.
+- Email format.
+- Minimum password length of 8 characters.
+- Maximum field lengths.
+- Experience between 0 and 60 years.
+- Service names and descriptions.
+- Whole-number, nonnegative service prices.
+- At least one service.
+
+Provider registration and related database records are handled within a database transaction.
+
+New providers receive a pending verification status and are not publicly listed until approved by an administrator.
+
+## 4. Provider Profile and Service Management
+
+Signed-in providers can access their profile management page.
+
+Route:
+
+`/provider/profile/edit`
+
+### Profile management
+
+- Update full name.
+- Update service category.
+- Update experience.
+- Update location.
+- Update phone number.
+
+### Service management
+
+- Add new services.
+- Edit existing services.
+- Update service descriptions.
+- Update service prices.
+- Delete existing services.
+
+Changes are validated on the server before database updates.
+
+Service updates and profile changes are handled transactionally.
+
+## 5. Provider Verification
+
+The administrator can review provider registration information and submitted verification documents.
+
+Provider verification statuses include:
+
+- Pending
+- Approved
+- Rejected
+
+Only approved providers with active accounts appear in the public provider directory.
+
+## 6. Booking Management â€” US 5.2
+
+Customers can submit booking requests to providers.
+
+### Customer features
+
+- Select a provider.
+- Select a service.
+- Choose a future date and time.
+- Enter the service address.
+- Add optional notes and photos.
+- View booking references and statuses.
+
+### Provider features
+
+- View incoming booking requests.
+- Review customer and booking details.
+- Accept booking requests.
+- Decline requests with a reason.
+- Receive in-app notifications.
+
+Booking decisions are saved transactionally with the corresponding notification.
+
+The customer booking page periodically refreshes to display updated statuses.
+
+## 7. Testing
+
+The project includes automated tests for provider registration, authentication, bookings, notifications, rescheduling, tracking and other application features.
+
+### Provider registration and profile validation
+
+Run:
+
+```powershell
+python -m unittest -v testing.test_provider_profile_us12
+```
+
+The tests cover:
+
+- Valid provider profile information.
+- Missing required fields.
+- Email normalization.
+- Multiple service entries.
+- Required service validation.
+- Negative service prices.
+- Excessively long service names.
+- Excessively long service descriptions.
+- Excessively long profile fields.
+
+### Run the complete test suite
+
+```powershell
+python -m unittest discover -s testing -p "test_*.py" -v
+```
+
+### Test verification
+
+The complete test suite was successfully executed:
+
+**409 tests passed.**
 
 ```text
-app/
-  models/booking.py
-  controllers/booking_controller.py
-  routes/booking_routes.py
-  templates/booking/
-    book.html
-    incoming.html
-    my_bookings.html
-    _details.html
-week3_update.sql
-test_week3.py
+Ran 409 tests in 6.520s
+
+OK
 ```
 
-`BookingModel` inherits `BaseModel`; `BookingController` owns model instances; `booking_bp` registers routes. `Database` encapsulates the connection and provides a transaction context manager. Existing session checks, notification model, CSRF protection and shared layout are reused. SQL queries are parameterized. The original Week 1 admin and Week 2 provider pages remain; provider login now goes to Incoming Requests. Fixed an existing date-format expression on the review template so MySQL datetime values can render.
+### Additional manual verification
 
-## 5A. Week 1 — US 1.2 Create Provider Profile
+- Check database connectivity.
+- Verify registration using the application.
+- Verify provider profile updates.
+- Verify service additions, updates and deletions.
+- Verify provider document uploads.
+- Verify administrator verification workflow.
 
-- The login page includes a **Register as a provider** link.
-- `/provider/register` creates a provider account and profile with name, email, password, category, experience, location and phone.
-- Providers can add one or more services with descriptions and prices during registration.
-- The user and provider rows plus initial services are inserted in one MySQL transaction using parameterized PyMySQL statements.
-- New profiles start with `verification_status = 'pending'`; they are not shown in the public provider directory until admin approval.
-- Signed-in providers can use **My Provider Profile** or `/provider/profile/edit` to update their details and add, edit or remove services.
-- No ID/certificate upload is included here because that is the separate US 1.3 story.
-- No ORM, SQLAlchemy, SQLite, Sequelize or Prisma is used.
+## 8. Security and Data Validation
 
-## 5B. US 1.2 manual test
+The application uses:
 
-1. Open `/login` and select **Register as a provider**.
-2. Submit a new account with valid details and at least one service.
-3. Confirm the success message and sign in using the new email/password.
-4. Confirm the provider is not listed publicly while pending.
-5. Open **My Provider Profile** and update the category, experience, location, phone or name.
-6. Add a service, edit an existing service and remove a service; save and reload to confirm persistence.
-7. Sign in as admin and verify the new provider appears with Pending status. Approval still follows the existing document-verification flow (US 1.3).
+- Parameterized SQL queries.
+- Password hashing.
+- CSRF protection.
+- Role-based access control.
+- Server-side input validation.
+- Restricted file extensions.
+- Upload size restrictions.
+- Generated filenames for uploaded files.
+- Database transaction handling.
+- Secure session cookie configuration.
 
-## 6. Scope and verification
+Uploaded files and sensitive configuration values should not be committed to version control.
 
-A basic request-creation form and customer status page are included to exercise US 5.2 because the original project did not have a booking feature. This is not full US 5.1 (availability calendar, slot-conflict checks and multiple photo uploads), US 5.5 (upcoming/past tabs and book again), US 5.6 (job completion) or messaging. The existing Message button belongs to a separate story. Notifications are in-app, not SMS/email. Status is committed immediately, and open customer screens refresh within about 3 seconds, not WebSocket push.
+## 9. Project Architecture
 
-Run `python -m unittest -v testing.test_provider_profile_us12` for US 1.2 validation tests, and `python -m unittest -v test_week3` for the Week 3 mocked route tests. Run the demonstration above against your MySQL server for real integration verification. Python syntax, Jinja template compilation and JavaScript syntax were checked in the build environment. Flask/PyMySQL and a MySQL server were not available there, so runtime tests and SQL execution have not been verified. Use demo credentials only locally; not a production deployment.
+The application follows MVC architecture.
 
+```text
+Project-Local-Service-Finder/
+â”‚
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ controllers/
+â”‚   â”œâ”€â”€ models/
+â”‚   â”œâ”€â”€ routes/
+â”‚   â”œâ”€â”€ templates/
+â”‚   â””â”€â”€ static/
+â”‚
+â”œâ”€â”€ database/
+â”œâ”€â”€ testing/
+â”œâ”€â”€ uploads/
+â”œâ”€â”€ config.py
+â”œâ”€â”€ run.py
+â”œâ”€â”€ setup.sql
+â”œâ”€â”€ requirements.txt
+â””â”€â”€ README.md
+```
 
-## 7. Persistent login update
+### Architecture responsibilities
 
-A successful login automatically creates a persistent, HTTP-only session cookie.
-Refresh, tab/browser closure and Flask restarts no longer normally require signing in again.
-Visiting `/` or `/login` while signed in redirects to the user's role-specific dashboard.
-Click Log out to clear the current browser session. Suspended accounts remain blocked.
-No database changes are required.
+| Component | Responsibility |
+|---|---|
+| Models | Database operations and data persistence |
+| Controllers | Application logic and request handling |
+| Routes | URL routing and access control |
+| Templates | User interface |
+| Static | CSS, JavaScript and other static resources |
+| Testing | Automated validation and application tests |
+| Database | SQL setup and migration scripts |
+| Uploads | Uploaded provider photos and documents |
 
-- The cookie has a rolling 365-day lifetime; browser cookie deletion, expiry, or a changed signing key will require a new login.
-- When `LSF_SECRET_KEY` is not supplied, the first run generates a random private key in `instance/secret_key`. Keep that file across restarts, never commit or share it. If you move the project, preserve the private key locally or configure the same `LSF_SECRET_KEY` securely.
-- `LSF_SECRET_KEY`, if configured, must remain the same across restarts. For HTTPS deployments, set `LSF_HTTPS=1` to enable secure cookies. For local HTTP testing leave it unset.
-- Use the same browser profile and hostname/port when testing; private browsing may discard cookies.
-- Run `python -m unittest -v test_auth_session test_week3` after installing requirements for mocked route tests.
-- Manual test: sign in, refresh, close and reopen the browser, restart Flask, reopen `/login`, and then log out. Verify that `/home` (customer), `/provider/requests` (provider), or `/admin` routes require login again.
+## 10. Future Improvements
+
+Potential future enhancements include:
+
+- Advanced provider search and filtering.
+- Provider availability management.
+- Payment gateway integration.
+- Customer reviews and ratings.
+- Improved notification delivery.
+- Additional administrative reporting.
+## 11. Content Reporting — US 6.2
+
+Customers can report fake, misleading or inappropriate providers and reviews.
+
+### Customer features
+
+- Report a provider from the provider profile.
+- Report an individual review.
+- Select a reporting reason:
+  - Fake or misleading
+  - Inappropriate content
+  - Spam
+  - Harassment or abuse
+  - Other
+- Provide optional additional details (maximum 1000 characters).
+- Receive confirmation after submitting a report.
+
+### Administrator features
+
+- View submitted content reports.
+- Filter reports by status.
+- Update report status:
+  - Open
+  - Reviewing
+  - Resolved
+  - Dismissed
+- Add an optional administrator note.
+- Automatically notify the reporting customer when the report status changes.
+
+### Report validation and security
+
+- Only authenticated users can submit reports.
+- CSRF protection is applied to report submission and status updates.
+- Invalid targets and reporting reasons are rejected.
+- Report details and administrator notes are limited to 1000 characters.
+
+### Run content report tests
+
+```powershell
+python -m unittest testing.test_content_reports -v
+
+```

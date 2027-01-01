@@ -11,6 +11,7 @@ from app.models.language import LanguageCatalog
 from app.models.notification_preferences import NotificationPreferences
 from app.models.provider import NotificationModel
 from app.models.user import UserModel
+from testing.fake_mysql import FakeDb
 
 
 class CategoryMappingTests(unittest.TestCase):
@@ -18,7 +19,9 @@ class CategoryMappingTests(unittest.TestCase):
         expected = {
             'New service request': 'booking_requests', BookingInbox.ACCEPTED: 'booking_requests',
             BookingInbox.DECLINED: 'booking_requests', 'Booking status updated': 'booking_requests',
-            BookingInbox.RESCHEDULED: 'rescheduling', BookingInbox.CANCELLED: 'cancellations'}
+            BookingInbox.RESCHEDULED: 'rescheduling', BookingInbox.CANCELLED: 'cancellations',
+            BookingInbox.REMINDER: 'reminders',
+            BookingInbox.ON_THE_WAY: 'tracking', BookingInbox.PROVIDER_ARRIVED: 'tracking'}
         for title, category in expected.items():
             self.assertEqual(NotificationPreferences.category_for(title), category)
             self.assertIn(category, NotificationPreferences.CATEGORIES)
@@ -86,6 +89,47 @@ class DeliveryTests(unittest.TestCase):
         self.assertIn("p.category = 'rescheduling'", self.db.execute.call_args.args[0])
 
 
+class DeliverySqlBehaviourTests(unittest.TestCase):
+    """Send alerts through the real statement text and the in-memory database to check the on/off logic.
+    (MySQL syntax is checked by running the SQL scripts in MySQL Workbench.)"""
+
+    def setUp(self):
+        self.db = FakeDb()
+
+    def send(self, user_id, title, message='LSF-1: x'):
+        category = NotificationPreferences.category_for(title)
+        self.db.execute(NotificationPreferences.delivery_sql(category),
+                        (user_id, title, message, '2030-01-01 00:00:00'))
+
+    def stored(self, user_id):
+        return [row['title'] for row in self.db.alerts(user_id)]
+
+    def test_default_on_and_only_the_chosen_category_and_account_are_muted(self):
+        self.send(2, 'Booking cancelled')
+        self.db.prefer(2, 'cancellations', 0)
+        self.db.prefer(2, 'rescheduling', 1)
+        self.send(2, 'Booking cancelled')              # muted
+        self.send(2, 'Booking rescheduled')            # explicitly on
+        self.send(2, 'Booking accepted')               # no row: on
+        self.send(3, 'Booking cancelled')              # another account is unaffected
+        self.assertEqual(self.stored(2), ['Booking cancelled', 'Booking rescheduled', 'Booking accepted'])
+        self.assertEqual(self.stored(3), ['Booking cancelled'])
+
+    def test_saved_values_are_kept_and_unread(self):
+        self.send(2, 'Booking declined', 'LSF-1: Your request was declined. Reason: Busy')
+        row = self.db.rows('notifications')[0]
+        self.assertEqual((row['user_id'], row['title'], row['message'], row['is_read'], row['created_at']),
+                         (2, 'Booking declined', 'LSF-1: Your request was declined. Reason: Busy',
+                          0, '2030-01-01 00:00:00'))
+
+    def test_turning_it_back_on_delivers_again(self):
+        self.db.prefer(2, 'cancellations', 0)
+        self.send(2, 'Booking cancelled')
+        self.db.update('notification_preferences', enabled=1)
+        self.send(2, 'Booking cancelled')
+        self.assertEqual(self.stored(2), ['Booking cancelled'])
+
+
 class PreferenceModelTests(unittest.TestCase):
     def setUp(self):
         self.connection = Mock()
@@ -100,7 +144,7 @@ class PreferenceModelTests(unittest.TestCase):
 
     def test_new_accounts_have_everything_on(self):
         self.assertEqual(self.model.for_user(2), dict(booking_requests=True, rescheduling=True,
-                                                      cancellations=True))
+                                                      cancellations=True, reminders=True, tracking=True))
         self.assertEqual(self.db.query.call_args.args[1], (2,))
 
     def test_saved_rows_override_and_unknown_rows_are_ignored(self):
@@ -108,13 +152,14 @@ class PreferenceModelTests(unittest.TestCase):
                                       dict(category='rescheduling', enabled=1),
                                       dict(category='old_category', enabled=0)]
         self.assertEqual(self.model.for_user(2), dict(booking_requests=True, rescheduling=True,
-                                                      cancellations=False))
+                                                      cancellations=False, reminders=True, tracking=True))
 
     def test_save_writes_every_category_in_one_transaction(self):
         self.model.save(2, ['rescheduling', 'bogus', "x'; DROP TABLE users; --"])
         writes = [call.args for call in self.db.execute.call_args_list]
         self.assertEqual([(args[1][0], args[1][1], args[1][2]) for args in writes],
-                         [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0)])
+                         [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0),
+                          (2, 'reminders', 0), (2, 'tracking', 0)])
         for sql, args in writes:
             self.assertIn('ON DUPLICATE KEY UPDATE', sql)
             self.assertEqual(args[2], args[4])
@@ -166,10 +211,12 @@ class SettingsPageTests(unittest.TestCase):
         for role in ('user', 'provider'):
             self.sign_in(role)
             html = self.client.get('/settings/notifications').get_data(as_text=True)
-            self.assertEqual(html.count('type="checkbox"'), 3)
+            self.assertEqual(html.count('type="checkbox"'), 5)
             self.assertRegex(html, r'id="category-booking_requests"[^>]*checked')
             self.assertRegex(html, r'id="category-rescheduling"[^>]*checked')
             self.assertNotRegex(html, r'id="category-cancellations"[^>]*checked')
+            self.assertRegex(html, r'id="category-reminders"[^>]*checked')
+            self.assertRegex(html, r'id="category-tracking"[^>]*checked')
             self.assertIn('Account and verification notices are always on.', html)
             self.assertIn('name="csrf" value="', html)
 
@@ -180,13 +227,14 @@ class SettingsPageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 303)
         self.assertTrue(response.location.endswith('/settings/notifications'))
         writes = [call.args[1][:3] for call in self.db.execute.call_args_list]
-        self.assertEqual(writes, [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0)])
+        self.assertEqual(writes, [(2, 'booking_requests', 0), (2, 'rescheduling', 1), (2, 'cancellations', 0),
+                                  (2, 'reminders', 0), (2, 'tracking', 0)])
 
     def test_saving_everything_off_is_allowed_and_confirmed(self):
         self.sign_in()
         page = self.client.post('/settings/notifications', data={'csrf': 'token'}, follow_redirects=True)
         self.assertIn('Notification settings saved.', page.get_data(as_text=True))
-        self.assertEqual([call.args[1][2] for call in self.db.execute.call_args_list], [0, 0, 0])
+        self.assertEqual([call.args[1][2] for call in self.db.execute.call_args_list], [0, 0, 0, 0, 0])
 
     def test_csrf_is_required(self):
         self.sign_in()

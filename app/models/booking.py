@@ -1,6 +1,8 @@
+
 """US 5.2 - MySQL booking requests and atomic notifications."""
 from datetime import datetime
 from uuid import uuid4
+from .availability import AvailabilityModel
 from .base_model import BaseModel
 from .booking_inbox import BookingInbox
 from .provider import NotificationModel
@@ -33,6 +35,8 @@ class BookingModel(BaseModel):
                 JOIN providers p ON p.id=s.provider_id JOIN users u ON u.id=p.user_id
                 WHERE s.id=%s AND p.id=%s AND p.verification_status='approved'
                 AND u.status='active' FOR UPDATE""", (service_id, provider_id), one=True)
+            if (not service or self.start_occupied(provider_id, date, time)
+                    or not AvailabilityModel().schedule(provider_id).allows(date, time)):  # US 1.4
             if not service or self.start_occupied(provider_id, date, time):
                 return None
             ref = 'LSF-' + uuid4().hex[:16].upper()
@@ -101,6 +105,38 @@ class BookingModel(BaseModel):
                 BookingInbox().notify_declined(item, reason)
             return 'updated'
 
+    def complete(self, booking_id, provider_user_id):
+        """Allow only the owning provider to complete a confirmed booking."""
+        with self.db.transaction():
+            item = self.db.query(
+                """SELECT b.status, b.customer_id, b.reference, b.service_name
+                   FROM bookings b
+                   JOIN providers p ON p.id = b.provider_id
+                   WHERE b.id = %s AND p.user_id = %s
+                   FOR UPDATE""",
+                (booking_id, provider_user_id),
+                one=True
+            )
+
+            if not item:
+                return 'missing'
+
+            if item['status'] != 'confirmed':
+                return 'invalid'
+
+            self.db.execute(
+                "UPDATE bookings SET status = %s WHERE id = %s",
+                ('completed', booking_id)
+            )
+
+            NotificationModel().add(
+                item['customer_id'],
+                'Service completed',
+                f'{item["reference"]}: Your {item["service_name"]} service has been marked completed. You can now leave a review.'
+            )
+
+            return 'completed'
+
     def cancel(self, booking_id, customer_id, reason, *, reviewed=None):
         """Re-check policy under a row lock; save cancellation and notification atomically."""
         # Local import avoids a circular import: the policy uses status eligibility above.
@@ -143,6 +179,8 @@ class BookingModel(BaseModel):
             # US 8.1 Part 5: the customer's receipt uses the locked row and the
             # validated reason, never values taken from the form or the preview.
             BookingInbox().notify_cancelled(item, normalized_reason)
+            from .tracking import TrackingModel     # US 8.2 Part 7: a cancelled trip stops tracking
+            TrackingModel().end_for_cancellation(booking_id, current_time)
             return 'cancelled', None
 
     def photo(self, booking_id, user_id, role):

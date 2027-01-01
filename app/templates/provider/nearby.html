@@ -1,20 +1,57 @@
 {% extends "base.html" %}
+
 {% block title %}Find Providers Near Me{% endblock %}
+
 {% block content %}
 <section class="card nearby-page">
-  <h1>Find providers near me</h1>
-  <p class="muted">Allow location access to find verified, active providers closest to you. Your coordinates are used for this search only.</p>
-  <div class="filters">
-    <label>Search <input id="nearbyQuery" placeholder="Name, category or location"></label>
-    <label>Radius <select id="nearbyRadius"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label>
-    <button class="btn" id="locateProviders" type="button">Use my current location</button>
-  </div>
-  <p id="nearbyStatus" class="note" role="status">Choose “Use my current location” to begin.</p>
-  <div id="nearbyResults" class="cards" aria-live="polite"></div>
-  <details><summary>Location permission not available? Search by area</summary>
-    <p>Enter an area in the search box above. Area search uses the existing provider location text and does not calculate distance.</p>
-    <a class="btn grey" href="{{ url_for('profile.provider_list') }}">Browse providers by area</a>
-  </details>
+    <h1>Find Providers Near Me</h1>
+
+    <p class="muted">
+        Find verified and active providers near your saved location.
+        Your location is used only with your consent.
+    </p>
+
+    <div class="filters">
+        <label>
+            Search
+            <input
+                id="nearbyQuery"
+                type="text"
+                placeholder="Name, category or location"
+            >
+        </label>
+
+        <label>
+            Radius
+            <select id="nearbyRadius">
+                <option value="1">1 km</option>
+                <option value="5" selected>5 km</option>
+                <option value="10">10 km</option>
+            </select>
+        </label>
+
+        <button class="btn btn-primary" id="locateProviders" type="button">
+            Find Nearby Providers
+        </button>
+    </div>
+
+    <p id="nearbyStatus" class="note" role="status">
+        Press the button to search near your saved location.
+    </p>
+
+    <div id="nearbyResults" class="grid grid-2"></div>
+
+    <p class="muted">
+        Need to update your location?
+        <a href="{{ url_for('privacy.settings') }}">Manage location settings</a>.
+    </p>
+
+    <p>
+        <a href="{{ url_for('profile.provider_list') }}">
+            Browse all providers
+        </a>
+    </p>
 </section>
+
 <script src="{{ url_for('static', filename='nearby.js') }}" defer></script>
 {% endblock %}

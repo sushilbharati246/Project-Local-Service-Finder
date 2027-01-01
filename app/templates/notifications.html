@@ -6,7 +6,7 @@
   {% for n in items %}
     {% set target = none %}
     {% if n.booking_id and user.role == 'user' %}
-      {% set target = url_for('booking.manage', booking_id=n.booking_id) %}
+      {% set target = url_for('booking.track' if n.title == 'Provider on the way' else 'booking.manage', booking_id=n.booking_id) %}
     {% elif n.booking_id and user.role == 'provider' %}
       {% set target = url_for('booking.incoming', _anchor='booking-' ~ n.booking_id) %}
     {% endif %}

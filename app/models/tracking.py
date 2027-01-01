@@ -4,15 +4,19 @@ the provider's latest position and the customer's destination.
 This part only stores and reads data. The buttons, pages, map and ETA come in later parts.
 Raw parameterised SQL only (no ORM)."""
 import math
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pymysql
 
 from .base_model import BaseModel
-from .cancellation_policy import CancellationPolicy
+from .booking_inbox import BookingInbox
+from .eta import EtaCalculator
+from .tracking_policy import TrackingPolicy
 
 
 class TrackingModel(BaseModel):
+    ARRIVAL_RADIUS_KM = 0.03    # US 8.2 Part 6: within 30 m of the destination counts as arrived
+    MIN_INTERVAL = timedelta(seconds=2)     # US 8.2 Part 3: at most one saved position per 2 seconds
     TRAVELLING = 'travelling'
     ARRIVED = 'arrived'
     STOPPED = 'stopped'
@@ -112,45 +116,47 @@ class TrackingModel(BaseModel):
                 # Same row lock the cancel, reschedule and decision flows use, so a booking
                 # cancelled or moved a moment ago cannot be started.
                 booking = self.db.query(
-                    'SELECT b.id, b.status, b.service_date, b.service_time FROM bookings b '
-                    'JOIN providers p ON p.id=b.provider_id WHERE b.id=%s AND p.user_id=%s FOR UPDATE',
+                    'SELECT b.id, b.status, b.service_date, b.service_time, b.reference, b.customer_id, '
+                    'b.service_name FROM bookings b JOIN providers p ON p.id=b.provider_id WHERE b.id=%s AND p.user_id=%s FOR UPDATE',
                     (booking_id, provider_user_id), one=True)
                 if not booking:
                     return 'missing'
-                if booking['status'] != 'confirmed':
-                    return 'not_confirmed'
-                if not self._is_today(booking, now):
-                    return 'not_today'
-                return 'started' if self._open(booking_id, now) else 'already'
+                problem = TrackingPolicy.problem(booking, now)
+                if problem:
+                    return problem
+                if not self._open(booking_id, now):
+                    return 'already'
+                BookingInbox().notify_on_the_way(booking)       # US 8.2 Part 8, same transaction
+                return 'started'
         except pymysql.err.IntegrityError:
             return 'already'
 
-    @staticmethod
-    def _is_today(booking, now):
-        try:
-            return CancellationPolicy.scheduled_start(booking).date() == now.date()
-        except (ValueError, TypeError, OverflowError):
-            return False
-
     def statuses(self, booking_ids):
         """{booking_id: tracking status} for the bookings that have a session."""
+        return {number: row['status'] for number, row in self._sessions(booking_ids).items()}
+
+    def _sessions(self, booking_ids):
+        """{booking_id: {'status', 'started_at'}} for the bookings that have a session."""
         ids = [int(i) for i in booking_ids]
         if not ids:
             return {}
         marks = ', '.join(['%s'] * len(ids))
-        rows = self.db.query('SELECT booking_id, status FROM booking_tracking WHERE booking_id IN ('
-                             + marks + ')', ids)
-        return {row['booking_id']: row['status'] for row in rows}
+        rows = self.db.query('SELECT booking_id, status, started_at FROM booking_tracking '
+                             'WHERE booking_id IN (' + marks + ')', ids)
+        return {row['booking_id']: row for row in rows}
 
     def annotate(self, items, now=None):
-        """Add 'tracking_status' and 'can_start_travel' to the provider's booking rows."""
+        """Add 'tracking_status', 'travel_started_at' and 'can_start_travel' to the provider's
+        booking rows."""
         now = now or datetime.now()
         confirmed = [item for item in items if item.get('status') == 'confirmed']
-        found = self.statuses([item['id'] for item in confirmed])
+        found = self._sessions([item['id'] for item in confirmed])
         for item in items:
-            item['tracking_status'] = found.get(item['id'])
+            session = found.get(item['id'])
+            item['tracking_status'] = session['status'] if session else None
+            item['travel_started_at'] = self._moment(session['started_at']) if session else None
             item['can_start_travel'] = (item in confirmed and item['id'] not in found
-                                        and self._is_today(item, now))
+                                        and TrackingPolicy.allowed(item, now))
         return items
 
     def record_location(self, booking_id, latitude, longitude, moment=None):
@@ -164,6 +170,158 @@ class TrackingModel(BaseModel):
                             (latitude, longitude, self._stamp(moment), booking_id))
         return True
 
+    # US 8.2 Part 3 - the provider's browser sends its position.
+    def record_for_provider(self, booking_id, provider_user_id, latitude, longitude, now=None):
+        """Save the provider's latest position for their own travelling booking.
+        Returns 'saved', 'arrived' (reached the destination), 'invalid', 'missing',
+        'stopped' or 'too_fast'."""
+        try:
+            latitude, longitude = self.parse_coordinates(latitude, longitude)
+        except ValueError:
+            return 'invalid'
+        now = now or datetime.now()
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT t.status AS tracking_status, t.location_updated_at, b.status AS booking_status, '
+                'b.reference, b.customer_id, b.service_name FROM booking_tracking t JOIN bookings b ON b.id=t.booking_id '
+                'JOIN providers p ON p.id=b.provider_id '
+                'WHERE t.booking_id=%s AND p.user_id=%s FOR UPDATE OF t',
+                (booking_id, provider_user_id), one=True)
+            if not row:
+                return 'missing'
+            if row['tracking_status'] != self.TRAVELLING or row['booking_status'] != 'confirmed':
+                return 'stopped'
+            last = self._moment(row['location_updated_at'])
+            if last and timedelta(0) <= now - last < self.MIN_INTERVAL:
+                return 'too_fast'
+            if self._at_destination(booking_id, latitude, longitude):
+                # US 8.2 Part 6: close enough to the destination, so tracking ends by itself.
+                self._end(booking_id, self.ARRIVED, now)
+                BookingInbox().notify_provider_arrived(row)
+                return 'arrived'
+            self.db.execute('UPDATE booking_tracking SET provider_lat=%s, provider_lng=%s, '
+                            'location_updated_at=%s WHERE booking_id=%s',
+                            (latitude, longitude, self._stamp(now), booking_id))
+        return 'saved'
+
+    def _at_destination(self, booking_id, latitude, longitude):
+        target = self.destination(booking_id)
+        return bool(target) and EtaCalculator.distance_km(
+            latitude, longitude, target['latitude'], target['longitude']) <= self.ARRIVAL_RADIUS_KM
+
+    # US 8.2 Part 6 - the provider presses "I've arrived".
+    def arrive_for_provider(self, booking_id, provider_user_id, now=None):
+        """End tracking for the provider's own travelling booking.
+        Returns 'arrived', 'missing' (not theirs, or never started) or 'stopped' (already ended)."""
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT t.status AS tracking_status, b.reference, b.customer_id, b.service_name '
+                'FROM booking_tracking t '
+                'JOIN bookings b ON b.id=t.booking_id JOIN providers p ON p.id=b.provider_id '
+                'WHERE t.booking_id=%s AND p.user_id=%s FOR UPDATE OF t',
+                (booking_id, provider_user_id), one=True)
+            if not row:
+                return 'missing'
+            if row['tracking_status'] != self.TRAVELLING:
+                return 'stopped'
+            self._end(booking_id, self.ARRIVED, now)
+            BookingInbox().notify_provider_arrived(row)
+        return 'arrived'
+
+    @staticmethod
+    def _moment(value):
+        if isinstance(value, str):
+            try:
+                return datetime.strptime(value[:19], '%Y-%m-%d %H:%M:%S')
+            except ValueError:
+                return None
+        return value
+
+    # US 8.2 Part 7 - called inside the cancel and reschedule transactions of the booking.
+    def end_for_cancellation(self, booking_id, moment=None):
+        """Stop a session that is still travelling. Runs in the caller's transaction."""
+        self._quietly('UPDATE booking_tracking SET status=%s, ended_at=%s, provider_lat=NULL, '
+                      'provider_lng=NULL, location_updated_at=NULL WHERE booking_id=%s AND status=%s',
+                      (self.STOPPED, self._stamp(moment), booking_id, self.TRAVELLING))
+
+    def reset_for_reschedule(self, booking_id):
+        """A moved appointment starts again: forget the old session. Runs in the caller's transaction."""
+        self._quietly('DELETE FROM booking_tracking WHERE booking_id=%s', (booking_id,))
+
+    def _quietly(self, sql, args):
+        # A missing tracking table (database script not run yet) must never block a cancellation.
+        try:
+            self.db.execute(sql, args)
+        except pymysql.err.ProgrammingError as error:
+            if error.args[0] != 1146:
+                raise
+
+    # US 8.2 Part 4 - what the customer's tracking page may see.
+    def snapshot_for_customer(self, booking_id, customer_id, now=None):
+        """Tracking state for the booking's own customer, or None when it is not theirs.
+        The provider's position is only included while the provider is travelling and the
+        booking is still confirmed."""
+        booking = self.db.query('SELECT id, status, service_date, service_time FROM bookings '
+                                'WHERE id=%s AND customer_id=%s', (booking_id, customer_id), one=True)
+        if not booking:
+            return None
+        found = self.snapshot(booking_id)
+        snap = found or {
+            'booking_id': booking_id, 'status': 'not_started', 'latitude': None, 'longitude': None,
+            'updated_at': None, 'started_at': None, 'ended_at': None,
+            'destination': self.destination(booking_id)}
+        snap['reason'] = None
+        problem = TrackingPolicy.problem(booking, now)
+        if snap['status'] == self.TRAVELLING and booking['status'] != 'confirmed':
+            snap.update(status=self.STOPPED, latitude=None, longitude=None, updated_at=None)
+            snap['reason'] = problem
+        elif snap['status'] == 'not_started' and problem:
+            # US 8.2 Part 7: nothing can be tracked unless confirmed and on the day of service.
+            snap.update(status='unavailable', destination=None)
+            snap['reason'] = problem
+        last = self._moment(snap['updated_at'])
+        snap['age_seconds'] = (max(0, int(((now or datetime.now()) - last).total_seconds()))
+                               if last else None)
+        snap['booking_status'] = booking['status']
+        snap['trip_minutes'] = self.trip_minutes(snap)
+        # US 8.2 Part 5: only while the position is shown and the customer has set a destination.
+        snap['eta'] = (EtaCalculator.estimate(snap, snap['destination'], now)
+                       if snap['latitude'] is not None and snap['destination'] else None)
+        return snap
+
+    def trip_minutes(self, snap):
+        """Whole minutes between starting and arriving (None while travelling or when the trip
+        was stopped, because a stopped trip never reached the customer)."""
+        if snap.get('status') != self.ARRIVED:
+            return None
+        started, ended = self._moment(snap.get('started_at')), self._moment(snap.get('ended_at'))
+        if not started or not ended or ended < started:
+            return None
+        return max(1, round((ended - started).total_seconds() / 60))
+
+    def set_destination_for_customer(self, booking_id, customer_id, latitude, longitude, now=None):
+        """Save where the customer is waiting. Returns 'saved', 'invalid', 'missing',
+        'not_confirmed', 'not_today' or 'ended' (tracking already finished)."""
+        try:
+            latitude, longitude = self.parse_coordinates(latitude, longitude)
+        except ValueError:
+            return 'invalid'
+        with self.db.transaction():
+            row = self.db.query(
+                'SELECT b.status, b.service_date, b.service_time, t.status AS tracking_status '
+                'FROM bookings b LEFT JOIN booking_tracking t ON t.booking_id=b.id '
+                'WHERE b.id=%s AND b.customer_id=%s FOR UPDATE OF b', (booking_id, customer_id), one=True)
+            if not row:
+                return 'missing'
+            if row['status'] != 'confirmed':
+                return 'not_confirmed'
+            if row['tracking_status'] in (self.ARRIVED, self.STOPPED):
+                return 'ended'
+            if row['tracking_status'] is None and TrackingPolicy.problem(row, now):
+                return 'not_today'                      # a pin can only be set on the day of service
+            self.set_destination(booking_id, latitude, longitude, now)
+        return 'saved'
+
     def arrive(self, booking_id, moment=None):
         return self._finish(booking_id, self.ARRIVED, moment)
 
@@ -171,14 +329,18 @@ class TrackingModel(BaseModel):
         return self._finish(booking_id, self.STOPPED, moment)
 
     def _finish(self, booking_id, status, moment):
-        # Ends tracking and forgets the last position, so nothing stays visible afterwards.
         with self.db.transaction():
             if not self._locked_travelling(booking_id):
                 return False
-            self.db.execute('UPDATE booking_tracking SET status=%s, ended_at=%s, provider_lat=NULL, '
-                            'provider_lng=NULL, location_updated_at=NULL WHERE booking_id=%s',
-                            (status, self._stamp(moment), booking_id))
+            self._end(booking_id, status, moment)
         return True
+
+    def _end(self, booking_id, status, moment):
+        # Ends tracking and forgets the last position, so nothing stays visible afterwards.
+        # Runs inside the caller's transaction, on a row the caller has locked.
+        self.db.execute('UPDATE booking_tracking SET status=%s, ended_at=%s, provider_lat=NULL, '
+                        'provider_lng=NULL, location_updated_at=NULL WHERE booking_id=%s',
+                        (status, self._stamp(moment), booking_id))
 
     def _locked_travelling(self, booking_id):
         row = self.db.query('SELECT status FROM booking_tracking WHERE booking_id=%s FOR UPDATE',

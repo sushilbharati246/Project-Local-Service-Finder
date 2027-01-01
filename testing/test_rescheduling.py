@@ -13,6 +13,17 @@ from app.models.user import UserModel
 from testing.test_booking_cancellation import booking_record
 
 
+from app.models.availability import AvailabilityModel
+from app.models.schedule import Schedule
+
+
+def setUpModule():
+    # These tests cover other stories: give the provider no availability limits (US 1.4).
+    patcher = patch.object(AvailabilityModel, 'schedule', return_value=Schedule({}, []))
+    patcher.__enter__()  # not start(): patch.stopall() in other tests must not remove it
+    unittest.addModuleCleanup(patcher.__exit__, None, None, None)
+
+
 class ReschedulingTransactionTests(unittest.TestCase):
     def setUp(self):
         self.connection = Mock()
@@ -45,7 +56,8 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.assertIn("status IN ('pending','confirmed')", reads[-1][0])
         self.assertIn("p.verification_status='approved'", reads[0][0])
         self.assertIn("u.status='active'", reads[0][0])
-        update, consume, notify, confirm = [call.args for call in self.db.execute.call_args_list]
+        update, consume, notify, confirm, tracking = [call.args for call in self.db.execute.call_args_list]
+        self.assertEqual(tracking, ('DELETE FROM booking_tracking WHERE booking_id=%s', (11,)))   # US 8.2 Part 7
         self.assertIn('UPDATE bookings SET service_date=%s, service_time=%s', update[0])
         self.assertNotIn('status=', update[0])
         self.assertEqual(update[1], (self.new.date(), self.new.time(), 11, 2, 3))
@@ -70,7 +82,7 @@ class ReschedulingTransactionTests(unittest.TestCase):
         self.assertEqual(self.confirm([self.provider, self.record, self.slot, None]), 'rescheduled')
         moved = dict(self.record, service_date=self.new.date(), service_time=self.new.time())
         self.assertEqual(self.confirm([self.provider, moved]), 'changed')
-        self.assertEqual(self.db.execute.call_count, 4)
+        self.assertEqual(self.db.execute.call_count, 5)    # + US 8.2 Part 7: reset tracking
 
     def test_unavailable_and_stale_choices_never_write(self):
         for rows, expected in [

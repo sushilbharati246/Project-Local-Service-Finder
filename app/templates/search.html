@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{% if q %}Results for {{ q }}{% else %}Search{% endif %}{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <p class="eyebrow">User Story 2.2</p>
+        <h1 class="page-title tight">Search services</h1>
+        <p class="muted">Type a service, a provider name or an area. Suggestions update with every letter.</p>
+
+        {% set bar_id = 'pageSearch' %}
+        {% include "_searchbar.html" %}
+
+        {% if searched %}
+            <p class="result-count" aria-live="polite">
+                {% if providers %}{{ providers|length }} provider{{ '' if providers|length == 1 else 's' }} found for “{{ q }}”
+                {% else %}No results for “{{ q }}”{% endif %}
+            </p>
+        {% endif %}
+
+        {% if providers %}
+        <div class="grid grid-2 results">
+            {% for p in providers %}
+            <article class="card provider">
+                <div class="avatar" aria-hidden="true">{{ p.initials }}</div>
+                <div class="provider-body">
+                    <h3>{{ p.name }}
+                        {% if p.verified %}<span class="badge verified" title="Verified provider">✔ Verified</span>{% endif %}
+                    </h3>
+                    <p class="provider-cat">{{ p.icon }} {{ p.category }} · {{ p.experience }} yrs experience</p>
+                    <p class="muted small-text">{{ p.headline }}</p>
+                    <div class="provider-meta">
+                        <span class="rating" title="{{ p.rating }} out of 5"><span class="stars">{{ p.stars }}</span> {{ '%.1f'|format(p.rating) }} <span class="muted">({{ p.reviews }})</span></span>
+                        <span class="where">📍 {{ p.location }}</span>
+                        {% if p.price %}<span class="price">from Rs {{ '{:,.0f}'.format(p.price) }}</span>{% endif %}
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% elif searched %}
+        <div class="card empty-state">
+            <div class="empty-icon" aria-hidden="true">🔍</div>
+            <h2>Sorry, we found nothing for “{{ q }}”</h2>
+            <p class="muted">Check the spelling, try a shorter word, or choose a popular service:</p>
+            <div class="chips">
+                {% for c in popular %}<a class="chip" href="{{ url_for('search.results', q=c.label) }}">{{ c.icon }} {{ c.label }}</a>{% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="gap-top">
+            <h2 class="section-title">Popular services</h2>
+            <div class="chips">
+                {% for c in popular %}<a class="chip" href="{{ url_for('search.results', q=c.label) }}">{{ c.icon }} {{ c.label }} <span class="muted">· {{ c.hint }}</span></a>{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

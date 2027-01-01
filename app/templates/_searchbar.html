@@ -1,0 +1,12 @@
+{# Search bar with live suggestions. Set bar_id and q before including. Behaviour: static/js/search.js #}
+<form class="searchbar" action="{{ url_for('search.results') }}" method="get" role="search" data-search-form>
+    <div class="searchbox">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="search" name="q" id="{{ bar_id }}" value="{{ q }}" maxlength="60" autocomplete="off"
+               placeholder="Search plumber, electrician, tutor, area…" aria-label="Search services"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ bar_id }}List"
+               data-search-input>
+        <button class="btn btn-primary" type="submit">Search</button>
+        <ul class="suggest-list" id="{{ bar_id }}List" role="listbox" hidden></ul>
+    </div>
+</form>

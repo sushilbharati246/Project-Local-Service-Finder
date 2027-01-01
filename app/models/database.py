@@ -74,13 +74,15 @@ class Database:
         self.__connection.close()
 
     @classmethod
-    def create_tables(cls):
-        """Create the database and every table from database/schema.sql (safe to run many times)."""
+    def _read_statements(cls, file_name):
+        """Read database/<file_name> and return its SQL statements (comment lines removed)."""
         root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        with open(os.path.join(root, "database", "schema.sql"), encoding="utf-8") as file:
+        with open(os.path.join(root, "database", file_name), encoding="utf-8") as file:
             lines = [line for line in file if not line.strip().startswith("--")]
-        statements = [s.strip() for s in "".join(lines).split(";") if s.strip()]
+        return [s.strip() for s in "".join(lines).split(";") if s.strip()]
 
+    @classmethod
+    def _run_file(cls, file_name, use_database):
         connection = pymysql.connect(
             host=config.MYSQL_HOST,
             user=config.MYSQL_USER,
@@ -95,10 +97,26 @@ class Database:
                     "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
                 )
                 cursor.execute(f"USE `{config.MYSQL_DATABASE}`")
-                for statement in statements:
+                for statement in cls._read_statements(file_name):
                     if statement.upper().startswith(("CREATE DATABASE", "USE ")):
                         continue
                     cursor.execute(statement)
             connection.commit()
         finally:
             connection.close()
+
+    @classmethod
+    def create_tables(cls):
+        """Create the database and every table from database/schema.sql (safe to run many times)."""
+        cls._run_file("schema.sql", True)
+
+    @classmethod
+    def seed_if_empty(cls):
+        """Load the sample categories and providers from database/seed.sql, but only once."""
+        db = cls()
+        try:
+            row = db.fetch_one("SELECT COUNT(*) AS total FROM categories")
+        finally:
+            db.close()
+        if row["total"] == 0:
+            cls._run_file("seed.sql", True)

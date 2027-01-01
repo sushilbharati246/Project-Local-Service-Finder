@@ -1,13 +1,18 @@
+
 from flask import Blueprint
 from app.controllers.auth_controller import login_required
 from app.controllers.booking_controller import BookingController
 from app.controllers.booking_management_controller import BookingManagementController
 from app.controllers.reschedule_availability_controller import RescheduleAvailabilityController
+from app.controllers.tracking_controller import TrackingController
 
 c = BookingController()
 management = BookingManagementController()
 availability = RescheduleAvailabilityController()
+tracking = TrackingController()
+
 booking_bp = Blueprint('booking', __name__)
+
 booking_bp.add_url_rule('/book/<int:provider_id>', endpoint='book', view_func=login_required('user')(c.book), methods=['GET', 'POST'])
 booking_bp.add_url_rule('/provider/requests', endpoint='incoming', view_func=login_required('provider')(c.incoming))
 booking_bp.add_url_rule('/provider/requests/<int:booking_id>/decision', endpoint='decide', view_func=login_required('provider')(c.decide), methods=['POST'])
@@ -47,3 +52,23 @@ booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule-preview',
 booking_bp.add_url_rule('/my-bookings/<int:booking_id>/reschedule',
                         endpoint='reschedule',
                         view_func=login_required('user')(availability.confirm), methods=['POST'])
+
+# US 8.2 Part 2 — the provider starts travelling to a confirmed booking.
+booking_bp.add_url_rule('/provider/requests/<int:booking_id>/start-travel', endpoint='start_travel',
+                        view_func=login_required('provider')(tracking.start_travel), methods=['POST'])
+
+# US 8.2 Part 3 — the provider's browser sends its position while travelling.
+booking_bp.add_url_rule('/provider/requests/<int:booking_id>/location', endpoint='send_location',
+                        view_func=login_required('provider')(tracking.send_location), methods=['POST'])
+
+# US 8.2 Part 4 — the customer's tracking page, its JSON feed and the destination pin.
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/track', endpoint='track',
+                        view_func=login_required('user')(tracking.track_page), methods=['GET'])
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/tracking', endpoint='tracking_data',
+                        view_func=login_required('user')(tracking.tracking_data), methods=['GET'])
+booking_bp.add_url_rule('/my-bookings/<int:booking_id>/destination', endpoint='set_destination',
+                        view_func=login_required('user')(tracking.set_destination), methods=['POST'])
+
+# US 8.2 Part 6 — the provider reports arrival; tracking stops.
+booking_bp.add_url_rule('/provider/requests/<int:booking_id>/arrived', endpoint='arrived',
+                        view_func=login_required('provider')(tracking.arrived), methods=['POST'])
