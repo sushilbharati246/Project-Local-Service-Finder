@@ -25,7 +25,10 @@ def create_app(config_overrides=None):
     from app.routes.booking_routes import booking_bp
     from app.routes.settings_routes import settings_bp
 
+    from app.routes.availability_routes import availability_bp
+
     app.teardown_appcontext(close_db)
+    app.register_blueprint(availability_bp)
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(profile_bp)

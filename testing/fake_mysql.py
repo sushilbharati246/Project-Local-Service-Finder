@@ -178,6 +178,7 @@ class FakeDb:
 
     def _tracking_in(self, m, a, text):
         ids = list(a)
+        return [dict(booking_id=t['booking_id'], status=t['status'])
         return [dict(booking_id=t['booking_id'], status=t['status'], started_at=t['started_at'])
                 for t in self.tables['booking_tracking'] if t['booking_id'] in ids]
 
@@ -316,6 +317,7 @@ class FakeDb:
         (re.compile(r"^SELECT user_id FROM providers WHERE id=%s$"), _provider_user),
         (re.compile(r"^SELECT \* FROM booking_tracking$"), _tracking_all),
         (re.compile(r"^SELECT (?P<cols>\*|booking_id|status) FROM booking_tracking WHERE booking_id=%s$"), _tracking_one),
+        (re.compile(r"^SELECT booking_id, status FROM booking_tracking WHERE booking_id IN \((%s,? ?)+\)$"), _tracking_in),
         (re.compile(r"^SELECT booking_id, status, started_at FROM booking_tracking WHERE booking_id IN \((%s,? ?)+\)$"), _tracking_in),
         (re.compile(r"^SELECT \* FROM booking_destinations$"), _destinations_all),
         (re.compile(r"^SELECT latitude, longitude FROM booking_destinations WHERE booking_id=%s$"), _destination_one),
@@ -345,3 +347,32 @@ class FakeDb:
         (re.compile(r"^SELECT COUNT\(\*\) AS n FROM booking_reminders$"), _reminder_count),
         (re.compile(r"^SELECT booking_id, kind FROM booking_reminders( ORDER BY id)?$"), _reminder_pairs),
     ]
+
+
+# -- US 1.4 availability --
+FakeDb.TABLES += ('provider_working_hours', 'provider_time_off')
+_init = FakeDb.__init__
+
+
+def _init_with_availability(self):
+    _init(self)
+    self.tables.setdefault('provider_working_hours', [])
+    self.tables.setdefault('provider_time_off', [])
+
+
+def _hours(self, m, a, text):
+    provider_id = next(a)
+    return [dict(r) for r in self.tables['provider_working_hours'] if r['provider_id'] == provider_id]
+
+
+def _time_off(self, m, a, text):
+    provider_id, today = next(a), next(a)
+    return [dict(r) for r in self.tables['provider_time_off']
+            if r['provider_id'] == provider_id and r['off_date'] >= today]
+
+
+FakeDb.__init__ = _init_with_availability
+FakeDb._HANDLERS = FakeDb._HANDLERS + [
+    (re.compile(r'^SELECT weekday, start_time, end_time FROM provider_working_hours'), _hours),
+    (re.compile(r'^SELECT id, off_date, start_time, end_time FROM provider_time_off'), _time_off),
+]

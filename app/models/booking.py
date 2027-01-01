@@ -2,6 +2,7 @@
 """US 5.2 - MySQL booking requests and atomic notifications."""
 from datetime import datetime
 from uuid import uuid4
+from .availability import AvailabilityModel
 from .base_model import BaseModel
 from .booking_inbox import BookingInbox
 from .provider import NotificationModel
@@ -34,6 +35,8 @@ class BookingModel(BaseModel):
                 JOIN providers p ON p.id=s.provider_id JOIN users u ON u.id=p.user_id
                 WHERE s.id=%s AND p.id=%s AND p.verification_status='approved'
                 AND u.status='active' FOR UPDATE""", (service_id, provider_id), one=True)
+            if (not service or self.start_occupied(provider_id, date, time)
+                    or not AvailabilityModel().schedule(provider_id).allows(date, time)):  # US 1.4
             if not service or self.start_occupied(provider_id, date, time):
                 return None
             ref = 'LSF-' + uuid4().hex[:16].upper()
