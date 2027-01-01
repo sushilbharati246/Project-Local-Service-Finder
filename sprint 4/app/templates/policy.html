@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow prose">
+        <p class="eyebrow">Version 1.0</p>
+        <h1 class="page-title">Privacy Policy</h1>
+
+        <h2>1. What we collect</h2>
+        <p>Your name, email address and password. Optionally your phone number and, only if you allow it, your location.</p>
+
+        <h2>2. How we protect it</h2>
+        <ul>
+            <li>Passwords are stored as salted hashes, never as plain text.</li>
+            <li>Phone number and location are encrypted before they are saved.</li>
+            <li>The connection to our server uses HTTPS.</li>
+            <li>Accounts lock for a few minutes after repeated wrong passwords.</li>
+        </ul>
+
+        <h2>3. Location</h2>
+        <p>We ask for your consent first. After that we read your location only when you tap “Use my location”. It is rounded to about 100 metres. You can withdraw consent at any time in Privacy settings, which also deletes the saved location.</p>
+
+        <h2>4. Consent records</h2>
+        <p>Each time you give or withdraw consent we record the date, the policy version and your IP address as proof. These records are deleted with your account.</p>
+
+        <h2>5. Your rights</h2>
+        <ul>
+            <li>Download a copy of your data.</li>
+            <li>Withdraw consent for location.</li>
+            <li>Delete your account and all personal data from Settings.</li>
+        </ul>
+
+        <h2>6. Sharing</h2>
+        <p>We do not sell your data and we do not share it with other companies.</p>
+    </div>
+</section>
+{% endblock %}

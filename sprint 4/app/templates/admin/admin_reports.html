@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+{% block title %}{{ tr('Manage Reports') }}{% endblock %}
+
+{% block content %}
+<h1>{{ tr('Manage Reports') }}</h1>
+
+<div class="card">
+  <form class="filters" method="get">
+    <select name="status">
+      <option value="">{{ tr('All statuses') }}</option>
+      <option value="open" {{ 'selected' if status == 'open' }}>{{ tr('Open') }}</option>
+      <option value="reviewing" {{ 'selected' if status == 'reviewing' }}>{{ tr('Reviewing') }}</option>
+      <option value="resolved" {{ 'selected' if status == 'resolved' }}>{{ tr('Resolved') }}</option>
+      <option value="dismissed" {{ 'selected' if status == 'dismissed' }}>{{ tr('Dismissed') }}</option>
+    </select>
+    <button class="btn" type="submit">{{ tr('Filter') }}</button>
+  </form>
+
+  <p class="table-scroll-hint">
+    {{ tr('Scroll the table sideways if needed to see all columns.') }}
+  </p>
+
+  <div class="table-scroll" role="region"
+       aria-label="{{ tr('Content reports') }}" tabindex="0">
+
+    <table>
+      <tr>
+        <th>{{ tr('Report ID') }}</th>
+        <th>{{ tr('Target') }}</th>
+        <th>{{ tr('Target ID') }}</th>
+        <th>{{ tr('Reason') }}</th>
+        <th>{{ tr('Reporter') }}</th>
+        <th>{{ tr('Details') }}</th>
+        <th>{{ tr('Status') }}</th>
+        <th>{{ tr('Admin Note') }}</th>
+        <th>{{ tr('Action') }}</th>
+      </tr>
+
+      {% for report in reports %}
+      <tr>
+        <td>#{{ report.id }}</td>
+        <td>{{ report.target_type|title }}</td>
+        <td>{{ report.target_id }}</td>
+        <td>{{ report.reason }}</td>
+        <td>
+          {{ report.reporter_name }}<br>
+          <small>{{ report.reporter_email }}</small>
+        </td>
+        <td>{{ report.details or '-' }}</td>
+        <td>
+          <span class="badge {{ report.status }}">
+            {{ status_label(report.status, false) }}
+          </span>
+        </td>
+        <td>{{ report.admin_note or '-' }}</td>
+        <td>
+          <form method="post"
+                action="{{ url_for('admin.update_report', report_id=report.id) }}">
+
+            <input type="hidden" name="csrf"
+                   value="{{ csrf_token() }}">
+
+            <select name="status" required>
+              <option value="open" {{ 'selected' if report.status == 'open' }}>
+                {{ tr('Open') }}
+              </option>
+              <option value="reviewing" {{ 'selected' if report.status == 'reviewing' }}>
+                {{ tr('Reviewing') }}
+              </option>
+              <option value="resolved" {{ 'selected' if report.status == 'resolved' }}>
+                {{ tr('Resolved') }}
+              </option>
+              <option value="dismissed" {{ 'selected' if report.status == 'dismissed' }}>
+                {{ tr('Dismissed') }}
+              </option>
+            </select>
+
+            <textarea name="admin_note"
+                      maxlength="1000"
+                      placeholder="{{ tr('Admin note (optional)') }}">{{ report.admin_note or '' }}</textarea>
+
+            <button class="btn small" type="submit">
+              {{ tr('Update') }}
+            </button>
+          </form>
+        </td>
+      </tr>
+
+      {% else %}
+      <tr>
+        <td colspan="9">{{ tr('No reports found.') }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

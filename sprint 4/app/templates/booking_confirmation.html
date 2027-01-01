@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Booking Confirmation | Local Service Finder</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px 15px;
+            color: #222;
+        }
+
+        .confirmation-container {
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .success-icon {
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: #dcfce7;
+            color: #15803d;
+            font-size: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            text-align: center;
+            color: #15803d;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .reference-box {
+            background: #eff6ff;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .reference-box strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 20px;
+            color: #1d4ed8;
+        }
+
+        .details {
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .detail-value {
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .notes {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .photo {
+            margin-top: 20px;
+        }
+
+        .photo img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .home-button {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            background: #2563eb;
+            color: white;
+            padding: 13px;
+            border-radius: 6px;
+            margin-top: 30px;
+            font-weight: bold;
+        }
+
+        .home-button:hover {
+            background: #1d4ed8;
+        }
+
+        @media (max-width: 500px) {
+            .detail-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .detail-value {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="confirmation-container">
+
+    <div class="success-icon">
+        &#10003;
+    </div>
+
+    <h1>Booking Request Submitted!</h1>
+
+    <p class="subtitle">
+        Your service booking request has been successfully submitted.
+    </p>
+
+    <div class="reference-box">
+        <span>Your Booking Reference</span>
+
+        <strong>{{ booking.booking_reference }}</strong>
+    </div>
+
+    <div class="details">
+
+        <div class="detail-row">
+            <span class="detail-label">Service</span>
+            <span class="detail-value">
+                {{ booking.service_name }}
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Provider</span>
+            <span class="detail-value">
+                {{ booking.business_name }}
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Booking Date</span>
+            <span class="detail-value">
+                {{ booking.booking_date }}
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Booking Time</span>
+            <span class="detail-value">
+                {{ booking.booking_time }}
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Service Address</span>
+            <span class="detail-value">
+                {{ booking.address }}
+            </span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Status</span>
+            <span class="detail-value">
+                <span class="status">{{ booking.status }}</span>
+            </span>
+        </div>
+
+    </div>
+
+    {% if booking.notes %}
+        <div class="notes">
+            <strong>Additional Notes</strong>
+            <p>{{ booking.notes }}</p>
+        </div>
+    {% endif %}
+
+    {% if booking.photo_path %}
+        <div class="photo">
+            <strong>Uploaded Photo</strong>
+            <br>
+            <img
+                src="{{ url_for('static', filename=booking.photo_path) }}"
+                alt="Booking attachment"
+            >
+        </div>
+    {% endif %}
+
+    <p>
+        The provider will need to review your request.
+        Your booking is currently pending.
+    </p>
+
+    <a href="{{ url_for('main.home') }}" class="home-button">
+        Back to Homepage
+    </a>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Find Providers Near Me{% endblock %}
+{% block content %}
+<section class="card nearby-page">
+  <h1>Find providers near me</h1>
+  <p class="muted">Allow location access to find verified, active providers closest to you. Your coordinates are used for this search only.</p>
+  <div class="filters">
+    <label>Search <input id="nearbyQuery" placeholder="Name, category or location"></label>
+    <label>Radius <select id="nearbyRadius"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option></select></label>
+    <button class="btn" id="locateProviders" type="button">Use my current location</button>
+  </div>
+  <p id="nearbyStatus" class="note" role="status">Choose “Use my current location” to begin.</p>
+  <div id="nearbyResults" class="cards" aria-live="polite"></div>
+  <details><summary>Location permission not available? Search by area</summary>
+    <p>Enter an area in the search box above. Area search uses the existing provider location text and does not calculate distance.</p>
+    <a class="btn grey" href="{{ url_for('profile.provider_list') }}">Browse providers by area</a>
+  </details>
+</section>
+<script src="{{ url_for('static', filename='nearby.js') }}" defer></script>
+{% endblock %}

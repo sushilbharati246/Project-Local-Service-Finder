@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ p.full_name }} - {{ tr('Verification') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.providers') }}">&larr; {{ tr('Back to providers') }}</a></p>
+<h1>{{ p.full_name }}
+  <span class="badge {{ p.verification_status }}">{{ status_label(p.verification_status, false) }}</span>
+  <span class="badge {{ p.account_status }}">{{ status_label(p.account_status, false) }}</span></h1>
+
+<div class="card">
+  <dl>
+    <dt>{{ tr('Email') }}</dt><dd>{{ p.email }}</dd>
+    <dt>{{ tr('Phone') }}</dt><dd>{{ p.phone }}</dd>
+    <dt>{{ tr('Category') }}</dt><dd>{{ p.category }}</dd>
+    <dt>{{ tr('Experience') }}</dt><dd>{{ p.experience_years }} {{ tr('years') }}</dd>
+    <dt>{{ tr('Location') }}</dt><dd>{{ p.location }}</dd>
+    {% if p.rejection_reason %}<dt>{{ tr('Rejection reason') }}</dt><dd>{{ p.rejection_reason }}</dd>{% endif %}
+    {% if p.suspension_reason %}<dt>{{ tr('Suspension reason') }}</dt><dd>{{ p.suspension_reason }}</dd>{% endif %}
+  </dl>
+</div>
+
+<div class="card">
+  <h3>{{ tr('Uploaded documents') }}</h3>
+  <div class="docs">
+    {% for d in docs %}
+    <div class="doc">
+      <a href="{{ url_for('admin.view_document', doc_id=d.id) }}" target="_blank">
+        {% if d.original_name.lower().endswith(('.png','.jpg','.jpeg','.gif')) %}
+          <img loading="lazy" decoding="async" src="{{ url_for('admin.view_document', doc_id=d.id) }}" alt="{{ d.original_name }}">
+        {% else %}<div style="height:130px;padding-top:50px">{{ tr('PDF / file') }}</div>{% endif %}
+      </a>
+      <div><b>{{ tr('ID document' if d.doc_type == 'id' else 'Certificate') }}</b><br>
+      <small>{{ d.original_name }}</small></div>
+    </div>
+    {% else %}<p>{{ tr('No documents uploaded.') }}</p>{% endfor %}
+  </div>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h3>{{ tr('Verification decision') }}</h3>
+    <form method="post" action="{{ url_for('admin.approve_provider', provider_id=p.id) }}" style="margin-bottom:14px">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">{{ tr('Approve provider') }}</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.reject_provider', provider_id=p.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <textarea name="reason" rows="3" placeholder="{{ tr('Reason for rejection (required)') }}" required></textarea>
+      <p><button class="btn red" type="submit" data-confirm-account="true">{{ tr('Reject provider') }}</button></p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>{{ tr('Account') }}</h3>
+    {% if p.account_status == 'suspended' %}
+      <form method="post" action="{{ url_for('admin.reactivate_user', user_id=p.user_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('admin.provider_detail', provider_id=p.id) }}">
+        <button class="btn" type="submit">{{ tr('Reactivate account') }}</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('admin.suspend_user', user_id=p.user_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('admin.provider_detail', provider_id=p.id) }}">
+        <textarea name="reason" rows="3" placeholder="{{ tr('Reason for suspension (required)') }}" required></textarea>
+        <p><button class="btn red" type="submit" data-confirm-account="true">{{ tr('Suspend account') }}</button></p>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

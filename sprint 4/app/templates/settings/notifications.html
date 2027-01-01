@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Settings') }} — {{ tr('Notification settings') }}{% endblock %}
+{% block content %}
+{% set active = 'notifications' %}{% include 'settings/_tabs.html' %}
+<div class="card language-settings">
+  <h1>{{ tr('Settings') }}</h1>
+  <h3>{{ tr('Notification settings') }}</h3>
+  <p>{{ tr('Choose which booking alerts appear in your Notifications.') }}</p>
+  <form method="post" action="{{ url_for('settings.notifications') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <fieldset class="notification-categories">
+      <legend class="visually-hidden">{{ tr('Notification settings') }}</legend>
+      {% for c in categories %}
+      <label class="notification-category" for="category-{{ c.key }}">
+        <input type="checkbox" id="category-{{ c.key }}" name="categories" value="{{ c.key }}" {% if c.enabled %}checked{% endif %}>
+        <span><strong>{{ tr(c.title) }}</strong><br><span class="muted">{{ tr(c.description) }}</span></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted">{{ tr('Account and verification notices are always on.') }}</p>
+    <p class="muted">{{ tr('Turning a category off stops new alerts of that kind. Alerts you already have stay in your list.') }}</p>
+    <p><button class="btn" type="submit">{{ tr('Save notification settings') }}</button></p>
+  </form>
+</div>
+{% endblock %}

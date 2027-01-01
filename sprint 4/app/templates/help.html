@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container narrow">
+        <p class="eyebrow">Help centre</p>
+        <h1 class="page-title">Questions about your data</h1>
+
+        <div class="faq">
+            <details class="card" open>
+                <summary>How is my password protected?</summary>
+                <p>We never save your password. We save a salted one-way hash, so even we cannot read it.</p>
+            </details>
+            <details class="card">
+                <summary>What is encrypted?</summary>
+                <p>Your phone number and any location you share are encrypted before they are saved in the database. The connection between your browser and our server uses HTTPS.</p>
+            </details>
+            <details class="card">
+                <summary>When do you use my location?</summary>
+                <p>Only after you gave consent and only when you tap “Use my location”. We never track you in the background, and we round the position to about 100 metres.</p>
+            </details>
+            <details class="card">
+                <summary>How do I withdraw consent?</summary>
+                <p>Open <b>Privacy</b> in the menu and switch off “Use my location”. Your saved location is deleted at the same moment.</p>
+            </details>
+            <details class="card">
+                <summary>How do I delete my account and data?</summary>
+                <p>Go to <b>Privacy → Delete account</b>, enter your password and type DELETE. Everything is erased immediately. You can download a copy first.</p>
+            </details>
+            <details class="card">
+                <summary>My account is locked.</summary>
+                <p>After several wrong passwords the account locks for a few minutes to stop guessing attacks. Wait and try again.</p>
+            </details>
+        </div>
+    </div>
+</section>
+{% endblock %}

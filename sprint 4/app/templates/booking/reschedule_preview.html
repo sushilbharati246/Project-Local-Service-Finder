@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Compare appointment times') }}{% endblock %}
+{% block content %}
+<div class="reschedule-panel">
+  <p><a href="{{ url_for('booking.manage', booking_id=b.id) }}">&larr; {{ tr('Manage booking') }}</a></p>
+  <h1>{{ tr('Compare appointment times') }}</h1>
+  <div class="card">
+    <div class="booking-heading">
+      <h2>{{ b.service_name }}</h2>
+      <span class="muted">{{ b.reference }}</span>
+    </div>
+    <p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
+    <div class="two">
+      <div class="time-summary">
+        <h3>{{ tr('Current appointment') }}</h3>
+        <time datetime="{{ current_start.isoformat(timespec='minutes') }}">
+          {{ current_start.strftime('%Y-%m-%d') }} <strong>{{ current_start.strftime('%H:%M') }}</strong>
+        </time>
+      </div>
+      <div class="time-summary proposed">
+        <h3>{{ tr('Proposed appointment') }}</h3>
+        <time datetime="{{ proposed_start.isoformat(timespec='minutes') }}">
+          {{ proposed_start.strftime('%Y-%m-%d') }} <strong>{{ proposed_start.strftime('%H:%M') }}</strong>
+        </time>
+      </div>
+    </div>
+    <p role="status">{{ tr('Your current booking stays the same. The proposed time has not been reserved.') }}</p>
+    <p>{{ tr('Confirm to save the new time and notify your provider.') }}</p>
+    <div class="actions booking-actions">
+      <form method="post" action="{{ url_for('booking.reschedule', booking_id=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="preview_token" value="{{ preview_token }}">
+        <button class="btn" type="submit" name="confirm" value="yes">{{ tr('Confirm reschedule') }}</button>
+      </form>
+      <a class="btn grey" href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Choose another time') }}</a>
+      <a class="btn grey" href="{{ url_for('booking.manage', booking_id=b.id) }}">{{ tr('Keep current appointment') }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

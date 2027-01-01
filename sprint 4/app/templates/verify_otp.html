@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Verify account - Local Service Finder{% endblock %}
+{% block content %}
+<div class="card login auth-card">
+  <h1>Verify your account</h1>
+  <p class="muted">Enter the 6-digit code. It expires in 5 minutes.</p>
+  <form method="post">
+    <label for="otp">Verification code</label>
+    <input id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+    <p><button class="btn auth-submit" type="submit">Verify account</button></p>
+  </form>
+</div>
+{% endblock %}

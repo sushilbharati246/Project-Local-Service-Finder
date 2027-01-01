@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <p class="eyebrow">Dashboard</p>
+        <h1 class="page-title">Hello, {{ user.full_name.split()[0] }} 👋</h1>
+        <p class="lead">Here is how your data is protected right now.</p>
+
+        <div class="grid grid-3">
+            <article class="card stat reveal">
+                <span class="badge badge-ok">Protected</span>
+                <h3>Password</h3>
+                <p>Stored only as a salted hash. Nobody, including us, can read it.</p>
+            </article>
+            <article class="card stat reveal">
+                <span class="badge {{ 'badge-ok' if request.is_secure else 'badge-warn' }}">{{ 'HTTPS on' if request.is_secure else 'HTTP (dev)' }}</span>
+                <h3>Connection</h3>
+                <p>{{ 'Everything you send to the server is encrypted in transit.' if request.is_secure else 'HTTPS is off. Set USE_HTTPS = True in config.py.' }}</p>
+            </article>
+            <article class="card stat reveal">
+                <span class="badge {{ 'badge-ok' if user.has_phone else 'badge-muted' }}">{{ 'Encrypted' if user.has_phone else 'Not provided' }}</span>
+                <h3>Phone number</h3>
+                <p>{{ 'Saved encrypted: ' ~ user.phone_masked if user.has_phone else 'You did not give us a phone number, so there is nothing to protect.' }}</p>
+            </article>
+        </div>
+
+        <div class="grid grid-2 gap-top">
+            <article class="card reveal">
+                <div class="card-head">
+                    <h3>📍 Nearby services</h3>
+                    <span class="badge {{ 'badge-ok' if consents.location else 'badge-muted' }}" id="locationBadge">{{ 'Consent given' if consents.location else 'Consent not given' }}</span>
+                </div>
+                <p class="muted">We only collect your location when you tap the button, never in the background.</p>
+                <p class="location-line" data-location-text>
+                    {% if location %}Last shared: {{ location.latitude }}, {{ location.longitude }} (rounded){% else %}No location saved.{% endif %}
+                </p>
+                <button class="btn btn-primary" type="button" data-action="use-location"
+                        data-consented="{{ 'true' if consents.location else 'false' }}"
+                        data-consent-url="{{ url_for('privacy.update_consent') }}"
+                        data-location-url="{{ url_for('privacy.save_location') }}">Use my location</button>
+            </article>
+
+            <article class="card reveal">
+                <div class="card-head"><h3>🛡️ Your privacy controls</h3></div>
+                <ul class="link-list">
+                    <li><a href="{{ url_for('privacy.settings') }}">Manage consent &amp; saved location →</a></li>
+                    <li><a href="{{ url_for('privacy.export_data') }}">Download a copy of my data →</a></li>
+                    <li><a href="{{ url_for('privacy.settings') }}#danger">Delete my account and data →</a></li>
+                    <li><a href="{{ url_for('privacy.policy') }}">Read the Privacy Policy →</a></li>
+                </ul>
+            </article>
+        </div>
+    </div>
+</section>
+{% include "_location_dialog.html" %}
+{% endblock %}
