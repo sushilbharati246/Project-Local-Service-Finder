@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Rescheduling times') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('booking.incoming') }}">&larr; {{ tr('Incoming Requests') }}</a></p>
+<h1>{{ tr('Rescheduling times') }}</h1>
+<div class="card booking-form">
+  <h3>{{ tr('Publish a rescheduling time') }}</h3>
+  <p>{{ tr('Offer a specific future appointment start for customers who need to reschedule.') }}</p>
+  <form method="post" action="{{ url_for('booking.add_reschedule_slot') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="two">
+      <div><label for="reschedule-date">{{ tr('Date') }}</label>
+        <input id="reschedule-date" name="date" type="date" min="{{ today }}" required></div>
+      <div><label for="reschedule-time">{{ tr('Time') }}</label>
+        <input id="reschedule-time" name="time" type="time" step="60" required></div>
+    </div>
+    <button type="submit" class="btn">{{ tr('Publish time') }}</button>
+  </form>
+</div>
+<div class="card">
+  <h3>{{ tr('Published future times') }}</h3>
+  <p class="muted">{{ tr('These times are for rescheduling only. Publishing or removing a time does not change an existing booking.') }}</p>
+  {% for slot in slots %}
+    <div class="note booking-heading" data-slot-id="{{ slot.id }}">
+      <b><time datetime="{{ slot.starts_at.isoformat(timespec='minutes') }}">{{ slot.starts_at.strftime('%Y-%m-%d %H:%M') }}</time></b>
+      <form method="post" action="{{ url_for('booking.remove_reschedule_slot', slot_id=slot.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn red small">{{ tr('Remove time') }}</button>
+      </form>
+    </div>
+  {% else %}
+    <p>{{ tr('No future rescheduling times have been published.') }}</p>
+  {% endfor %}
+</div>
+{% endblock %}

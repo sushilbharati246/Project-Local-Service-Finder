@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('Review rescheduling times') }}{% endblock %}
+{% block content %}
+<div class="reschedule-panel">
+  <p><a href="{{ url_for('booking.manage', booking_id=b.id) }}">&larr; {{ tr('Manage booking') }}</a></p>
+  <h1>{{ tr('Review rescheduling times') }}</h1>
+  <div class="card">
+    <div class="booking-heading">
+      <h2>{{ b.service_name }}</h2>
+      <span class="muted">{{ b.reference }}</span>
+    </div>
+    <p><strong>{{ tr('Provider:') }}</strong> {{ b.provider_name }}</p>
+    <p>{{ tr('Current appointment') }} &middot;
+      <strong><time datetime="{{ current_start.isoformat(timespec='minutes') }}">{{ current_start.strftime('%Y-%m-%d %H:%M') }}</time></strong>
+    </p>
+  </div>
+  <div class="card">
+    <h2>{{ tr('Available rescheduling times') }}</h2>
+    {% if selection_error %}
+      <p class="flash error" role="alert">{{ tr(selection_error) }}</p>
+    {% endif %}
+    {% if slots %}
+      <p class="muted">{{ tr('Only future published times without a pending or confirmed booking are shown. Availability may change.') }}</p>
+      <form method="post" action="{{ url_for('booking.reschedule_preview', booking_id=b.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <fieldset class="time-choices">
+          <legend>{{ tr('Choose one available time.') }}</legend>
+          <div class="time-grid">
+            {% for slot in slots %}
+              <label class="time-choice" data-slot-id="{{ slot.id }}">
+                <input type="radio" name="slot_id" value="{{ slot.id }}" required>
+                <time datetime="{{ slot.starts_at.isoformat(timespec='minutes') }}">
+                  <span>{{ slot.starts_at.strftime('%Y-%m-%d') }}</span>
+                  <strong>{{ slot.starts_at.strftime('%H:%M') }}</strong>
+                </time>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="actions"><button class="btn" type="submit">{{ tr('Preview new time') }}</button></div>
+      </form>
+    {% else %}
+      <p>{{ tr('No available rescheduling times. Please check again later.') }}</p>
+      <a class="btn grey" href="{{ url_for('booking.reschedule_times', booking_id=b.id) }}">{{ tr('Check availability again') }}</a>
+    {% endif %}
+    <p class="muted">{{ tr('Your booking remains unchanged.') }}</p>
+  </div>
+</div>
+{% endblock %}

@@ -29,9 +29,24 @@ class LanguageTests(unittest.TestCase):
         self.assertIn('सेटिङहरू', self.select_language('ne').get_data(as_text=True))
         self.assertIn('लगइन गर्नुहोस्', self.client.get('/login').get_data(as_text=True))
         cookie = self.client.get_cookie(LanguageCatalog.COOKIE_NAME)
-        self.assertIsNone(cookie.expires)  # Durable language preference belongs to Part 3.
+        self.assertIsNotNone(cookie.expires)  # Part 3: persistent preference.
         self.assertTrue(cookie.http_only)
         self.assertIn('<html lang="en">', self.select_language('en').get_data(as_text=True))
+
+    def test_language_survives_new_browser_session(self):
+        self.select_language('ne')
+        saved = self.client.get_cookie(LanguageCatalog.COOKIE_NAME)
+        self.assertEqual(saved.max_age, 365 * 24 * 60 * 60)
+        # Simulate restoring persistent cookies after a browser/server restart.
+        restarted = create_app({'TESTING': True, 'SECRET_KEY': self.app.secret_key})
+        browser = restarted.test_client()
+        browser.set_cookie(saved.key, saved.value)
+        self.assertIn('<html lang="ne">', browser.get('/login').get_data(as_text=True))
+        self.assertEqual(browser.get('/login').headers['Content-Language'], 'ne')
+
+    def test_invalid_cookie_falls_back_to_english(self):
+        self.client.set_cookie(LanguageCatalog.COOKIE_NAME, 'unsupported')
+        self.assertIn('<html lang="en">', self.client.get('/login').get_data(as_text=True))
 
     def test_invalid_language_and_csrf(self):
         self.assertEqual(self.client.post('/settings/language', data={'language': 'ne'}).status_code, 400)

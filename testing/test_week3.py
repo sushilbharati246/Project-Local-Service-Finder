@@ -58,7 +58,7 @@ class Week3Tests(unittest.TestCase):
 
     def test_customer_updates(self):
         self.login('user', 2)
-        with patch('app.models.booking.BookingModel.for_customer', return_value=[{'id': 1, 'status': 'declined', 'decline_reason': 'Unavailable'}]) as query, patch('app.models.provider.NotificationModel.unread_count', return_value=1):
+        with patch('app.models.booking.BookingModel.customer_updates', return_value=[{'id': 1, 'status': 'declined', 'decline_reason': 'Unavailable'}]) as query, patch('app.models.provider.NotificationModel.unread_count', return_value=1):
             result = self.client.get('/booking/updates')
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.json['bookings'][0]['reason'], 'Unavailable')

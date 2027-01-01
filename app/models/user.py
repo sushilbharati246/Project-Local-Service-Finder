@@ -22,6 +22,11 @@ class UserModel(BaseModel):
             "VALUES (%s, %s, %s, %s, %s, 'active', %s)",
             (full_name, email.strip().lower(), phone, password_hash, role, now()))
 
+    def update_provider_account(self, user_id, full_name, phone):
+        self.db.execute(
+            "UPDATE users SET full_name = %s, phone = %s WHERE id = %s AND role = 'provider'",
+            (full_name, phone, user_id))
+
     def list_users(self, search="", role="", status=""):
         sql = "SELECT * FROM users WHERE role <> 'admin'"
         args = []

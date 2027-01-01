@@ -52,6 +52,7 @@ class ReschedulingModel(BaseModel):
                 return 'unavailable'
             if (BookingModel().start_occupied(provider_id, new.date(), new.time())
                     or not AvailabilityModel().schedule(provider_id).allows(new.date(), new.time())):
+            if BookingModel().start_occupied(provider_id, new.date(), new.time()):
                 return 'unavailable'
             # A lock wait can take an appointment past its start.
             now = datetime.now()

@@ -4,7 +4,7 @@ from functools import wraps
 from flask import flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from app.models.provider import NotificationModel
+from app.models.booking_inbox import BookingInbox
 from app.models.user import UserModel
 
 
@@ -47,7 +47,7 @@ def login_required(role=None):
 class AuthController:
     def __init__(self):
         self.usermodel = UserModel()
-        self.notificationmodel = NotificationModel()
+        self.notificationmodel = BookingInbox()
 
     @staticmethod
     def redirect_to_dashboard(user):
@@ -94,6 +94,7 @@ class AuthController:
         return render_template("home.html", user=user)
 
     def notifications(self, user):
-        items = self.notificationmodel.for_user(user["id"])
-        self.notificationmodel.mark_all_read(user["id"])   # viewing the page marks them read
-        return render_template("notifications.html", user=user, items=items)
+        items = self.notificationmodel.for_account(user["id"], user["role"])
+        page = render_template("notifications.html", user=user, items=items)
+        self.notificationmodel.mark_displayed_read(user["id"], items)
+        return page

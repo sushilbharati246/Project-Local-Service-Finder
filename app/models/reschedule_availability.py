@@ -116,6 +116,7 @@ class RescheduleAvailabilityModel(BaseModel):
         if one:
             return found if allowed(found) else None
         return [slot for slot in found if allowed(slot)]
+        return self.db.query(sql, args, one=one)
 
     def available_for_booking(self, booking, current_time=None):
         """Return only future, different, unoccupied starts for this provider."""
