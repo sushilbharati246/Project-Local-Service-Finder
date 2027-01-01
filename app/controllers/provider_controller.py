@@ -1,4 +1,5 @@
-"""US 4.1 - View a provider's full profile and search providers."""
+
+"""US 4.1 - data needed to show a provider's public profile and search providers."""
 
 import os
 
@@ -23,13 +24,40 @@ class ProviderController:
 
     def provider_list(self):
         search = request.args.get("q", "").strip()
-        category = request.args.get("category", "")
+        category = request.args.get("category", "").strip()
+        min_rating = request.args.get("min_rating", "").strip()
+        max_price = request.args.get("max_price", "").strip()
+        sort = request.args.get("sort", "name").strip()
+
+        if min_rating not in ("", "1", "2", "3", "4", "5"):
+            min_rating = ""
+
+        if max_price:
+            try:
+                if float(max_price) < 0:
+                    max_price = ""
+            except ValueError:
+                max_price = ""
+
+        if sort not in ("name", "rating", "price_low", "price_high"):
+            sort = "name"
+
+        providers = self.profilemodel.list_public(
+            search=search,
+            category=category,
+            min_rating=min_rating,
+            max_price=max_price,
+            sort=sort
+        )
 
         return render_template(
             "provider/provider_list.html",
             search=search,
             category=category,
-            providers=self.profilemodel.list_public(search, category),
+            min_rating=min_rating,
+            max_price=max_price,
+            sort=sort,
+            providers=providers,
             categories=self.profilemodel.categories()
         )
 

@@ -14,6 +14,10 @@ _SELECT = (
 )
 
 
+def _num(value, digits=1):
+    return round(float(value), digits) if value is not None else None
+
+
 class ProviderModel(BaseModel):
 
     def list_providers(self, status="", search=""):
@@ -145,23 +149,6 @@ class ProviderModel(BaseModel):
         )
 
 
-"""US 4.1 - data needed to show a provider's public profile."""
-
-from .base_model import BaseModel
-from .user import now
-
-
-_PUBLIC = (
-    "SELECT p.id, p.user_id, p.category, p.experience_years, p.location, p.phone, "
-    "u.full_name, u.email FROM providers p JOIN users u ON u.id = p.user_id "
-    "WHERE p.verification_status = 'approved' AND u.status = 'active'"
-)
-
-
-def _num(value, digits=1):
-    return round(float(value), digits) if value is not None else None
-
-
 class ProfileModel(BaseModel):
 
     def get_public(self, provider_id):
@@ -171,28 +158,87 @@ class ProfileModel(BaseModel):
             one=True
         )
 
-    def list_public(self, search="", category=""):
-        sql = _PUBLIC
+    def list_public(
+        self,
+        search="",
+        category="",
+        min_rating="",
+        max_price="",
+        sort="name"
+    ):
+        sql = """
+            SELECT
+                p.id,
+                p.user_id,
+                p.category,
+                p.experience_years,
+                p.location,
+                p.phone,
+                u.full_name,
+                u.email,
+                COALESCE(r.avg_rating, 0) AS avg_rating,
+                COALESCE(r.review_count, 0) AS review_count,
+                ps.min_price
+            FROM providers p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN (
+                SELECT
+                    provider_id,
+                    AVG(rating) AS avg_rating,
+                    COUNT(*) AS review_count
+                FROM reviews
+                GROUP BY provider_id
+            ) r ON r.provider_id = p.id
+            LEFT JOIN (
+                SELECT
+                    provider_id,
+                    MIN(price) AS min_price
+                FROM provider_services
+                GROUP BY provider_id
+            ) ps ON ps.provider_id = p.id
+            WHERE p.verification_status = 'approved'
+              AND u.status = 'active'
+        """
+
         args = []
 
         if search:
-            sql += (
-                " AND (u.full_name LIKE %s OR p.category LIKE %s "
-                "OR p.location LIKE %s)"
-            )
-            args += [f"%{search}%"] * 3
+            sql += """
+                AND (
+                    u.full_name LIKE %s
+                    OR p.category LIKE %s
+                    OR p.location LIKE %s
+                )
+            """
+            args.extend([f"%{search}%"] * 3)
 
         if category:
             sql += " AND p.category = %s"
             args.append(category)
 
-        providers = self.db.query(
-            sql + " ORDER BY u.full_name",
-            args
-        )
+        if min_rating:
+            sql += " AND COALESCE(r.avg_rating, 0) >= %s"
+            args.append(float(min_rating))
+
+        if max_price:
+            sql += " AND ps.min_price <= %s"
+            args.append(float(max_price))
+
+        sort_options = {
+            "name": "u.full_name ASC",
+            "rating": "r.avg_rating DESC, u.full_name ASC",
+            "price_low": "ps.min_price ASC, u.full_name ASC",
+            "price_high": "ps.min_price DESC, u.full_name ASC"
+        }
+
+        order_by = sort_options.get(sort, sort_options["name"])
+        sql += f" ORDER BY {order_by}"
+
+        providers = self.db.query(sql, args)
 
         for provider in providers:
-            provider.update(self.rating_summary(provider["id"]))
+            provider["avg_rating"] = _num(provider["avg_rating"])
+            provider["review_count"] = int(provider["review_count"])
             provider["photo_id"] = self.photo_id(provider["id"])
 
         return providers

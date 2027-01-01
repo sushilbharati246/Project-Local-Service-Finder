@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}{{ tr('Find Providers') }}{% endblock %}
@@ -9,7 +10,6 @@
 <form class="filters" method="get" id="provider-search-form">
 
     <div class="provider-search-wrapper">
-
         <input
             type="text"
             name="q"
@@ -26,12 +26,10 @@
             role="listbox"
             hidden
         ></div>
-
     </div>
 
     <select name="category">
         <option value="">{{ tr('All categories') }}</option>
-
         {% for c in categories %}
         <option value="{{ c }}" {{ 'selected' if c == category }}>
             {{ c }}
@@ -39,8 +37,41 @@
         {% endfor %}
     </select>
 
+    <select name="min_rating">
+        <option value="">{{ tr('Any rating') }}</option>
+        {% for rating in [1, 2, 3, 4, 5] %}
+        <option value="{{ rating }}" {{ 'selected' if min_rating == rating|string }}>
+            {{ rating }}+ stars
+        </option>
+        {% endfor %}
+    </select>
+
+    <input
+        type="number"
+        name="max_price"
+        min="0"
+        step="0.01"
+        placeholder="{{ tr('Maximum price (Rs.)') }}"
+        value="{{ max_price }}"
+    >
+
+    <select name="sort">
+        <option value="name" {{ 'selected' if sort == 'name' }}>
+            {{ tr('Name: A to Z') }}
+        </option>
+        <option value="rating" {{ 'selected' if sort == 'rating' }}>
+            {{ tr('Highest rated') }}
+        </option>
+        <option value="price_low" {{ 'selected' if sort == 'price_low' }}>
+            {{ tr('Lowest price') }}
+        </option>
+        <option value="price_high" {{ 'selected' if sort == 'price_high' }}>
+            {{ tr('Highest price') }}
+        </option>
+    </select>
+
     <button class="btn" type="submit">
-        {{ tr('Search') }}
+        {{ tr('Apply filters') }}
     </button>
 
 </form>
@@ -53,7 +84,6 @@
        href="{{ url_for('profile.provider_profile', provider_id=p.id) }}">
 
         {% if p.photo_id %}
-
         <img
             loading="lazy"
             decoding="async"
@@ -61,13 +91,10 @@
             src="{{ url_for('profile.media', media_id=p.photo_id) }}"
             alt=""
         >
-
         {% else %}
-
         <div class="avatar placeholder">
             {{ p.full_name[0] }}
         </div>
-
         {% endif %}
 
         <b>{{ p.full_name }}</b>
@@ -85,20 +112,23 @@
         <br>
 
         {% if p.review_count %}
-
         <span class="star-on">&#9733;</span>
         {{ p.avg_rating }}
 
         <span class="muted">
             ({{ p.review_count }})
         </span>
-
         {% else %}
-
         <span class="muted">
             {{ tr('No reviews yet') }}
         </span>
+        {% endif %}
 
+        {% if p.min_price is not none %}
+        <br>
+        <span class="muted">
+            {{ tr('Starting from') }} Rs. {{ p.min_price }}
+        </span>
         {% endif %}
 
     </a>
