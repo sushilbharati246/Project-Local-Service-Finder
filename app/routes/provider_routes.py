@@ -1,7 +1,12 @@
 from flask import Blueprint
+﻿from flask import Blueprint
+
 from app.controllers.provider_controller import ProviderController
+from app.controllers.report_controller import ReportController
+from app.controllers.auth_controller import login_required
 
 c = ProviderController()
+r = ReportController()
 
 profile_bp = Blueprint("profile", __name__)
 
@@ -40,4 +45,12 @@ profile_bp.add_url_rule(
     "/provider/media/<int:media_id>",
     endpoint="media",
     view_func=c.media
+)
+)
+
+profile_bp.add_url_rule(
+    "/report",
+    endpoint="submit_report",
+    view_func=login_required()(r.submit),
+    methods=["POST"]
 )

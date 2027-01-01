@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Provider Profile | Local Service Finder</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <h1>Local Service Finder</h1>
+        <h2>Create Provider Profile</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST"
+              action="{{ url_for('provider.create_profile') }}">
+
+            <div class="form-group">
+                <label for="business_name">Business Name</label>
+                <input
+                    type="text"
+                    id="business_name"
+                    name="business_name"
+                    placeholder="Enter your business name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">Business Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    placeholder="Describe your services"
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Business Location</label>
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    placeholder="e.g. Kathmandu, Nepal"
+                    required
+                >
+            </div>
+
+            <button type="button" id="currentLocationBtn">
+                Use My Current Location
+            </button>
+
+            <p id="locationStatus"></p>
+
+            <input
+                type="hidden"
+                id="latitude"
+                name="latitude"
+            >
+
+            <input
+                type="hidden"
+                id="longitude"
+                name="longitude"
+            >
+
+            <button type="submit" class="register-btn">
+                Create Profile
+            </button>
+
+        </form>
+
+        <p>
+            <a href="{{ url_for('main.home') }}">Back to Home</a>
+        </p>
+
+    </div>
+
+    <script>
+        const locationButton = document.getElementById("currentLocationBtn");
+        const latitudeInput = document.getElementById("latitude");
+        const longitudeInput = document.getElementById("longitude");
+        const locationStatus = document.getElementById("locationStatus");
+
+        locationButton.addEventListener("click", function () {
+
+            if (!navigator.geolocation) {
+                locationStatus.textContent =
+                    "Location services are not supported. Please enter your business location manually.";
+                return;
+            }
+
+            locationStatus.textContent = "Requesting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                function (position) {
+
+                    latitudeInput.value = position.coords.latitude;
+                    longitudeInput.value = position.coords.longitude;
+
+                    locationStatus.textContent =
+                        "GPS location detected! Your coordinates will be saved with your business profile.";
+
+                },
+
+                function (error) {
+
+                    latitudeInput.value = "";
+                    longitudeInput.value = "";
+
+                    if (error.code === error.PERMISSION_DENIED) {
+                        locationStatus.textContent =
+                            "Location permission denied. You can enter your business location manually.";
+                    } else {
+                        locationStatus.textContent =
+                            "Unable to detect location. Please enter your business location manually.";
+                    }
+
+                }
+
+            );
+
+        });
+    </script>
+
+</body>
+</html>

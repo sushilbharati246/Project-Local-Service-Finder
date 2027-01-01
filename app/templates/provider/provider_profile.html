@@ -31,6 +31,30 @@
         <span class="btn grey" aria-disabled="true">{{ tr('Email not available') }}</span>
       {% endif %}
     </div>
+
+    <details>
+      <summary>{{ tr('Report provider') }}</summary>
+      <form method="POST" action="{{ url_for('profile.submit_report') }}">
+        <input type="hidden" name="csrf" value="{{ session.get('csrf', '') }}">
+        <input type="hidden" name="target_type" value="provider">
+        <input type="hidden" name="target_id" value="{{ p.id }}">
+
+        <label>{{ tr('Reason') }}</label>
+        <select name="reason" required>
+          <option value="">{{ tr('Select a reason') }}</option>
+          <option value="Fake or misleading">{{ tr('Fake or misleading') }}</option>
+          <option value="Inappropriate content">{{ tr('Inappropriate content') }}</option>
+          <option value="Spam">{{ tr('Spam') }}</option>
+          <option value="Harassment or abuse">{{ tr('Harassment or abuse') }}</option>
+          <option value="Other">{{ tr('Other') }}</option>
+        </select>
+
+        <label>{{ tr('Additional details (optional)') }}</label>
+        <textarea name="details" maxlength="1000" rows="3"></textarea>
+
+        <button type="submit" class="btn">{{ tr('Submit report') }}</button>
+      </form>
+    </details>
   </div>
 </div>
 
@@ -78,6 +102,30 @@
     <span class="star-on">{{ '&#9733;'|safe * r.rating }}</span><span class="star-off">{{ '&#9733;'|safe * (5 - r.rating) }}</span>
     <b>{{ r.reviewer.split()[0] }}{% if r.reviewer.split()|length > 1 %} {{ r.reviewer.split()[-1][0] }}.{% endif %}</b>
     <small>&middot; {{ (r.created_at|string)[:10] }}</small><br>{{ r.comment }}
+
+    <details>
+      <summary>{{ tr('Report this review') }}</summary>
+      <form method="POST" action="{{ url_for('profile.submit_report') }}">
+        <input type="hidden" name="csrf" value="{{ session.get('csrf', '') }}">
+        <input type="hidden" name="target_type" value="review">
+        <input type="hidden" name="target_id" value="{{ r.id }}">
+
+        <label>{{ tr('Reason') }}</label>
+        <select name="reason" required>
+          <option value="">{{ tr('Select a reason') }}</option>
+          <option value="Fake or misleading">{{ tr('Fake or misleading') }}</option>
+          <option value="Inappropriate content">{{ tr('Inappropriate content') }}</option>
+          <option value="Spam">{{ tr('Spam') }}</option>
+          <option value="Harassment or abuse">{{ tr('Harassment or abuse') }}</option>
+          <option value="Other">{{ tr('Other') }}</option>
+        </select>
+
+        <label>{{ tr('Additional details (optional)') }}</label>
+        <textarea name="details" maxlength="1000" rows="3"></textarea>
+
+        <button type="submit" class="btn">{{ tr('Submit report') }}</button>
+      </form>
+    </details>
   </div>
   {% else %}<p class="muted">{{ tr('No reviews yet.') }}</p>{% endfor %}
 </div>
